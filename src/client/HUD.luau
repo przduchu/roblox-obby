@@ -53,7 +53,18 @@ function HUD.start()
     themeIconText.BackgroundTransparency = 1
     themeIconText.Text = defaultTheme.icon
     themeIconText.TextScaled = true
+    themeIconText.ZIndex = 1
     themeIconText.Parent = themeIconFrame
+
+    local themeIconImage = Instance.new("ImageLabel")
+    themeIconImage.Size = UDim2.new(1, -4, 1, -4)
+    themeIconImage.Position = UDim2.new(0, 2, 0, 2)
+    themeIconImage.BackgroundTransparency = 1
+    themeIconImage.Image = defaultTheme.screenImage
+    themeIconImage.ScaleType = Enum.ScaleType.Fit
+    themeIconImage.ZIndex = 2
+    themeIconImage.Parent = themeIconFrame
+    Instance.new("UICorner", themeIconImage).CornerRadius = UDim.new(1, 0)
 
     local statsFrame = Instance.new("Frame")
     statsFrame.Size = UDim2.new(0, 260, 0, 45)
@@ -94,6 +105,7 @@ function HUD.start()
         diffIconFrame.BackgroundColor3 = diff.iconColor
         themeIconFrame.BackgroundColor3 = theme.iconColor
         themeIconText.Text = theme.icon
+        themeIconImage.Image = theme.screenImage
     end
 
     player:GetAttributeChangedSignal("SelectedTheme"):Connect(updateIcons)

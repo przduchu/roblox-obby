@@ -49,4 +49,29 @@ function BodyAttach.replaceOutfitModel(character: Model): Model
     return outfit
 end
 
+function BodyAttach.accessory(
+    outfit: Model,
+    weldTo: BasePart,
+    name: string,
+    size: Vector3,
+    color: Color3,
+    c0: CFrame,
+    material: Enum.Material?,
+    shape: Enum.PartType?
+): Part
+    local part = Instance.new("Part")
+    part.Name = name
+    part.Size = size
+    part.Color = color
+    part.Material = material or Enum.Material.SmoothPlastic
+    if shape then
+        part.Shape = shape
+    end
+    part.CanCollide = false
+    part.CastShadow = false
+    part.Parent = outfit
+    BodyAttach.weld(weldTo, part, c0)
+    return part
+end
+
 return BodyAttach

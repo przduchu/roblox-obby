@@ -1,7 +1,7 @@
 --[[
     GameConfig.luau
     Jedno źródło prawdy: trudności, motywy, sklep, audio, companion, przeszkody.
-    Motywy bez znaków towarowych: Spark (piorun) i NeonIdol (gwiazda).
+    Klucze Spark / NeonIdol zostają (zapis v3). Wygląd: Pikachu i K-pop z poprzedniej wersji.
 ]]
 
 local GameConfig = {
@@ -122,8 +122,9 @@ local GameConfig = {
 
     Themes = {
         Spark = {
-            Name = "SPARK ⚡",
+            Name = "PIKACHU ⚡",
             Icon = "⚡",
+            ScreenImage = "rbxgameasset://Images/pikachu_screen_icon",
             IconColor = Color3.fromRGB(255, 220, 30),
             OutfitColor = Color3.fromRGB(255, 220, 30),
             SecondaryColor = Color3.fromRGB(255, 140, 0),
@@ -141,8 +142,9 @@ local GameConfig = {
             },
         },
         NeonIdol = {
-            Name = "NEON IDOL 🌸",
+            Name = "K-POP DEMON HUNTERS 🌸",
             Icon = "🌸",
+            ScreenImage = "rbxgameasset://Images/kpop_screen_icon",
             IconColor = Color3.fromRGB(235, 80, 150),
             OutfitColor = Color3.fromRGB(235, 80, 150),
             SecondaryColor = Color3.fromRGB(148, 0, 211),

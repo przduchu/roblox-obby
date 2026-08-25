@@ -426,10 +426,8 @@ local function buildLobbyStructure()
         floorPad.Size = Vector3.new(8, 0.3, 8)
         floorPad.Position = theme.floorPosition
         floorPad.Anchored = true
-        floorPad.Material = Enum.Material.Neon
-        floorPad.Color = theme.outfitColor
         floorPad.Parent = lobbyFolder
-        applyPadText(floorPad, theme.floorLabel, theme.floorTextColor)
+        theme.decorateFloor(floorPad)
     end
 
     -- 🔴🟡🟢 DEDYOWANY 3D EKRAN WYBORU TRUDNOŚCI (X = -26, Y = 7.5, Z = -55.2)
@@ -524,19 +522,12 @@ local function buildLobbyStructure()
     charScreenDisplay.Material = Enum.Material.Neon
     charScreenDisplay.Color = ThemeCatalog:get(GameConfig.DefaultTheme).outfitColor
     charScreenDisplay.Parent = lobbyFolder
-    applyPadText(charScreenDisplay, ThemeCatalog:get(GameConfig.DefaultTheme).name, Color3.fromRGB(20, 20, 30))
+    ThemeCatalog:get(GameConfig.DefaultTheme).decorateScreen(charScreenDisplay)
 
     local function updateCharacterScreen(themeKey: string)
         local theme = ThemeCatalog:get(themeKey)
         charScreenDisplay.Color = theme.outfitColor
-        for _, gui in ipairs(charScreenDisplay:GetChildren()) do
-            if gui:IsA("SurfaceGui") then
-                local label = gui:FindFirstChildOfClass("TextLabel")
-                if label then
-                    label.Text = theme.name
-                end
-            end
-        end
+        theme.decorateScreen(charScreenDisplay)
     end
 
     for _, theme in ipairs(ThemeCatalog:ordered()) do
