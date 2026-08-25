@@ -1,14 +1,13 @@
 --[[
     PurchaseCommand.luau (Command)
-    Cienka komenda zakupu — cała logika w ShopManager.tryPurchase.
 ]]
 
-local ShopManager = require(script.Parent.Parent:WaitForChild("ShopManager"))
+local ShopService = require(script.Parent.Parent:WaitForChild("shop"):WaitForChild("ShopService"))
 
 local PurchaseCommand = {}
 
 function PurchaseCommand.execute(player: Player, itemId: string): boolean
-    return ShopManager.tryPurchase(player, itemId)
+    return ShopService.tryPurchase(player, itemId)
 end
 
 return PurchaseCommand

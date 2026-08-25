@@ -1,6 +1,6 @@
 --[[
     TrackFactory.luau (Factory Method)
-    Jedyne miejsce budowy toru obby. ObbyGenerator tylko woła createTrack.
+    TrackDirector woła createTrack(difficultyKey). Geometria etapu: PieceSelector (Chain of Responsibility).
 ]]
 
 local Players = game:GetService("Players")
@@ -9,8 +9,9 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
-local DifficultyStrategy = require(Shared:WaitForChild("strategies"):WaitForChild("DifficultyStrategy"))
+local DifficultyCatalog = require(Shared:WaitForChild("DifficultyCatalog"))
 local PlayerStats = require(script.Parent.Parent:WaitForChild("PlayerStats"))
+local PieceSelector = require(script.Parent.Parent:WaitForChild("track"):WaitForChild("PieceSelector"))
 
 local TrackFactory = {}
 
@@ -157,7 +158,7 @@ local function showRewardBanner(player: Player, ticketReward: number, trophyCash
 end
 
 function TrackFactory.createTrack(diffKey: string, container: Instance): Folder
-    local strat = DifficultyStrategy.getStrategy(diffKey)
+    local strat = DifficultyCatalog:get(diffKey)
     local totalItems = strat.tiers * strat.itemsPerTier
     local palette = GameConfig.ColorPalette32
 
@@ -187,6 +188,18 @@ function TrackFactory.createTrack(diffKey: string, container: Instance): Folder
         end
     end
 
+    local function noMonster(_stage: number, _folder: Instance, _pos: Vector3)
+    end
+    local monsterAt = {}
+    for stageIndex, _ in pairs(goodIndices) do
+        monsterAt[stageIndex] = spawnGoodMonster
+    end
+    for stageIndex, _ in pairs(evilIndices) do
+        monsterAt[stageIndex] = function(_stage: number, folder: Instance, pos: Vector3)
+            spawnEvilMonster(pos, folder)
+        end
+    end
+
     local tierDirections = {
         Vector3.new(0, 0, -1),
         Vector3.new(1, 0, 0),
@@ -204,102 +217,25 @@ function TrackFactory.createTrack(diffKey: string, container: Instance): Folder
         local rightVector = Vector3.new(-dirVector.Z, 0, dirVector.X)
         local color = palette[((stage - 1) % #palette) + 1]
         local stageRewarded = {}
+        local piece = PieceSelector.select({
+            stage = stage,
+            tier = currentTier,
+        })
+        piece.build({
+            stage = stage,
+            position = currentPos,
+            platformSize = pSize,
+            color = color,
+            dirVector = dirVector,
+            rightVector = rightVector,
+            trackFolder = trackFolder,
+            grantStageCash = function(player: Player)
+                grantStageCash(player, stageRewarded, strat.cashPerStage)
+            end,
+        })
 
-        if currentTier == 3 and (stage % 2 == 0) then
-            local wallModel = Instance.new("Model")
-            wallModel.Name = "ObbyStage_" .. stage .. "_UpwardBeamWall"
-
-            local beamWidth = pSize.X * 2.0
-            local beamThickness = 2.2
-            local singleBeamHeight = 1.15
-
-            local basePad = Instance.new("Part")
-            basePad.Name = "ObbyStage_" .. stage
-            basePad.Size = Vector3.new(beamWidth, 1.2, beamThickness + 2.0)
-            basePad.Position = currentPos
-            basePad.Anchored = true
-            basePad.CanCollide = true
-            basePad.Material = Enum.Material.SmoothPlastic
-            basePad.Color = color
-            basePad.Parent = wallModel
-            basePad.Touched:Connect(function(other)
-                local player = Players:GetPlayerFromCharacter(other.Parent)
-                if player then
-                    grantStageCash(player, stageRewarded, strat.cashPerStage)
-                end
-            end)
-
-            for beamIndex = 1, 4 do
-                local beamY = currentPos.Y + (beamIndex * singleBeamHeight) - 0.1
-                local beamPart = Instance.new("Part")
-                beamPart.Name = string.format("BeamLog_Upward_%d", beamIndex)
-                beamPart.Size = Vector3.new(beamWidth, singleBeamHeight, beamThickness)
-                beamPart.CFrame = CFrame.new(
-                    Vector3.new(currentPos.X, beamY, currentPos.Z),
-                    Vector3.new(currentPos.X, beamY, currentPos.Z) + dirVector
-                )
-                beamPart.Anchored = true
-                beamPart.CanCollide = true
-                beamPart.Material = Enum.Material.Wood
-                beamPart.Color = Color3.fromRGB(155, 90, 40)
-                beamPart.Parent = wallModel
-            end
-
-            wallModel.Parent = trackFolder
-        elseif stage % 3 == 0 then
-            local triSize = Vector3.new(pSize.X * 0.85, pSize.Y, pSize.Z * 1.1)
-
-            local leftTri = Instance.new("WedgePart")
-            leftTri.Name = "ObbyStage_" .. stage .. "_LeftTri"
-            leftTri.Size = triSize
-            leftTri.CFrame = CFrame.new(currentPos - (rightVector * 4.8), currentPos - (rightVector * 4.8) + dirVector)
-            leftTri.Anchored = true
-            leftTri.CanCollide = true
-            leftTri.Material = Enum.Material.SmoothPlastic
-            leftTri.Color = color
-            leftTri.Parent = trackFolder
-
-            local rightTri = Instance.new("WedgePart")
-            rightTri.Name = "ObbyStage_" .. stage .. "_RightTri"
-            rightTri.Size = triSize
-            rightTri.CFrame = CFrame.new(currentPos + (rightVector * 4.8), currentPos + (rightVector * 4.8) + dirVector)
-            rightTri.Anchored = true
-            rightTri.CanCollide = true
-            rightTri.Material = Enum.Material.SmoothPlastic
-            rightTri.Color = color
-            rightTri.Parent = trackFolder
-
-            local function onTriTouch(other)
-                local player = Players:GetPlayerFromCharacter(other.Parent)
-                if player then
-                    grantStageCash(player, stageRewarded, strat.cashPerStage)
-                end
-            end
-            leftTri.Touched:Connect(onTriTouch)
-            rightTri.Touched:Connect(onTriTouch)
-        else
-            local part = Instance.new("Part")
-            part.Name = "ObbyStage_" .. stage
-            part.Size = pSize
-            part.Position = currentPos
-            part.Anchored = true
-            part.CanCollide = true
-            part.Material = Enum.Material.SmoothPlastic
-            part.Color = color
-            part.Parent = trackFolder
-            part.Touched:Connect(function(other)
-                local player = Players:GetPlayerFromCharacter(other.Parent)
-                if player then
-                    grantStageCash(player, stageRewarded, strat.cashPerStage)
-                end
-            end)
-        end
-
-        if goodIndices[stage] then
-            spawnGoodMonster(stage, trackFolder, currentPos)
-        elseif evilIndices[stage] then
-            spawnEvilMonster(currentPos, trackFolder)
-        end
+        local monsterSpawn = monsterAt[stage] or noMonster
+        monsterSpawn(stage, trackFolder, currentPos)
 
         if stage % strat.itemsPerTier ~= 0 then
             currentPos = currentPos + (dirVector * gapDist) + Vector3.new(0, 0.5, 0)

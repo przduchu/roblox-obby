@@ -1,6 +1,5 @@
 --[[
-    SparkCompanion.client.luau
-    Iskra obok postaci + dash [E]. Pola tylko z GameConfig.Companion / Colors.
+    SparkOrb.luau (Strategy companion)
 ]]
 
 local Players = game:GetService("Players")
@@ -11,17 +10,18 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 
-local player = Players.LocalPlayer
-local lastDashTime = 0
+local SparkOrb = {}
 local followConnection: RBXScriptConnection? = nil
+local inputConnection: RBXScriptConnection? = nil
+local characterConnection: RBXScriptConnection? = nil
 local sparkModel: Model? = nil
+local lastDashTime = 0
 
 local function spawnCompanion(character: Model)
     local root = character:WaitForChild("HumanoidRootPart", 5)
     if not root or not root:IsA("BasePart") then
         return
     end
-
     if followConnection then
         followConnection:Disconnect()
         followConnection = nil
@@ -33,7 +33,6 @@ local function spawnCompanion(character: Model)
 
     local model = Instance.new("Model")
     model.Name = "SparkCompanion"
-
     local body = Instance.new("Part")
     body.Name = "Body"
     body.Size = Vector3.new(1.4, 1.4, 1.4)
@@ -43,17 +42,14 @@ local function spawnCompanion(character: Model)
     body.CanCollide = false
     body.Anchored = true
     body.Parent = model
-
     local sparkles = Instance.new("Sparkles")
     sparkles.SparkleColor = GameConfig.Colors.SparkYellow
     sparkles.Parent = body
-
     local light = Instance.new("PointLight")
     light.Color = GameConfig.Colors.SparkYellow
     light.Range = 10
     light.Brightness = 2
     light.Parent = body
-
     model.Parent = character
     sparkModel = model
 
@@ -68,6 +64,7 @@ local function spawnCompanion(character: Model)
 end
 
 local function performDash()
+    local player = Players.LocalPlayer
     local now = os.clock()
     if now - lastDashTime < GameConfig.Companion.DashCooldown then
         return
@@ -81,14 +78,12 @@ local function performDash()
     if not (root and humanoid and humanoid.Health > 0 and root:IsA("BasePart")) then
         return
     end
-
     lastDashTime = now
     local moveDir = humanoid.MoveDirection
     if moveDir.Magnitude == 0 then
         moveDir = root.CFrame.LookVector
     end
     root.AssemblyLinearVelocity = moveDir * GameConfig.Companion.DashPower + Vector3.new(0, GameConfig.Companion.DashLift, 0)
-
     local flash = Instance.new("PointLight")
     flash.Color = GameConfig.Colors.SparkYellow
     flash.Range = 30
@@ -99,16 +94,39 @@ local function performDash()
     end)
 end
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then
-        return
+function SparkOrb.start()
+    local player = Players.LocalPlayer
+    inputConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if gameProcessed then
+            return
+        end
+        if input.KeyCode == Enum.KeyCode.E then
+            performDash()
+        end
+    end)
+    characterConnection = player.CharacterAdded:Connect(spawnCompanion)
+    if player.Character then
+        spawnCompanion(player.Character)
     end
-    if input.KeyCode == Enum.KeyCode.E then
-        performDash()
-    end
-end)
-
-player.CharacterAdded:Connect(spawnCompanion)
-if player.Character then
-    spawnCompanion(player.Character)
 end
+
+function SparkOrb.stop()
+    if followConnection then
+        followConnection:Disconnect()
+        followConnection = nil
+    end
+    if inputConnection then
+        inputConnection:Disconnect()
+        inputConnection = nil
+    end
+    if characterConnection then
+        characterConnection:Disconnect()
+        characterConnection = nil
+    end
+    if sparkModel then
+        sparkModel:Destroy()
+        sparkModel = nil
+    end
+end
+
+return SparkOrb

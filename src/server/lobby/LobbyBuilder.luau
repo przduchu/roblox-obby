@@ -1,9 +1,6 @@
 --[[
-    LobbyManager.server.luau
-    - PEŁNA PRZEDNIA ŚCIANA BASENU + PŁYNNY BEZWSTRZĄSOWY ZJAZD BEZ ODICANIA:
-      1. Basen posiada pełną, ciągłą przednią ścianę (SunkenPoolFrontWall) z wyprofilowanym portalem ściennym pod zjeżdżalnią - 4 ściany basenu są w 100% zamknięte i kompletne!
-      2. Wyeliminowano jakiekolwiek uszkodzenia geometrii rampy - zjeżdżalnia tworzy 1 ciągłą, gładką płaszczyznę ozerowej sprężystości (Elasticity = 0, Friction = 0).
-      3. Gracz mknie płynnie bez jakichkolwiek odbić czy podskoków na krawędzi, łagodnie wsuwając się w taflę wody!
+    LobbyBuilder.luau (Template Method)
+    Szkielet: podłoga → spawn → ekrany → pady z katalogów → kiosk → zjeżdżalnia.
 ]]
 
 local Workspace = game:GetService("Workspace")
@@ -12,9 +9,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
-local GameEvents = require(Shared:WaitForChild("GameEvents"))
-local PlayerStats = require(script.Parent:WaitForChild("PlayerStats"))
-local PurchaseCommand = require(script.Parent:WaitForChild("commands"):WaitForChild("PurchaseCommand"))
+local DifficultyCatalog = require(Shared:WaitForChild("DifficultyCatalog"))
+local ThemeCatalog = require(Shared:WaitForChild("ThemeCatalog"))
+local PlayerStats = require(script.Parent.Parent:WaitForChild("PlayerStats"))
+local PurchaseCommand = require(script.Parent.Parent:WaitForChild("commands"):WaitForChild("PurchaseCommand"))
+local ChangeDifficultyCommand = require(script.Parent.Parent:WaitForChild("commands"):WaitForChild("ChangeDifficultyCommand"))
+local SelectThemeCommand = require(script.Parent.Parent:WaitForChild("commands"):WaitForChild("SelectThemeCommand"))
+local ShopCatalog = require(script.Parent.Parent:WaitForChild("shop"):WaitForChild("ShopCatalog"))
+
+local LobbyBuilder = {}
 
 print("==================================================")
 print("🌊 [FLUSH POOL FRONT WALL & SMOOTH SLIDE] Building solid front pool wall and seamless zero-bounce slide ramp...")
@@ -339,32 +342,22 @@ local function buildSideKioskRuch(centerPos: Vector3)
     counter.Color = Color3.fromRGB(80, 85, 95)
     counter.Parent = kioskModel
 
-    local shopPads = {
-        {id = "SparkBolt", offset = Vector3.new(-7.0, 0.6, 7.0)},
-        {id = "SparkTrail", offset = Vector3.new(-4.2, 0.6, 7.0)},
-        {id = "LightningAura", offset = Vector3.new(-1.4, 0.6, 7.0)},
-        {id = "NeonWings", offset = Vector3.new(1.4, 0.6, 7.0)},
-        {id = "IdolCrown", offset = Vector3.new(4.2, 0.6, 7.0)},
-        {id = "NeonKatana", offset = Vector3.new(7.0, 0.6, 7.0)},
-    }
-
-    for _, s in ipairs(shopPads) do
-        local item = GameConfig.ShopItems[s.id]
+    for _, item in ipairs(ShopCatalog:ordered()) do
         local btn = Instance.new("Part")
-        btn.Name = "Pad_Shop_" .. s.id
+        btn.Name = "Pad_Shop_" .. item.id
         btn.Size = Vector3.new(2.6, 0.8, 3.2)
-        btn.CFrame = base.CFrame * CFrame.new(s.offset)
+        btn.CFrame = base.CFrame * CFrame.new(item.kioskOffset)
         btn.Anchored = true
         btn.Material = Enum.Material.Neon
-        btn.Color = item.Color
+        btn.Color = item.color
         btn.Parent = kioskModel
 
-        applyPadText(btn, string.format("%s\n💵 $%d", item.Name, item.Price), Color3.fromRGB(255, 255, 255))
+        applyPadText(btn, string.format("%s\n💵 $%d", item.name, item.price), Color3.fromRGB(255, 255, 255))
 
         btn.Touched:Connect(function(other)
             local player = Players:GetPlayerFromCharacter(other.Parent)
             if player then
-                PurchaseCommand.execute(player, s.id)
+                PurchaseCommand.execute(player, item.id)
             end
         end)
     end
@@ -404,25 +397,17 @@ local function buildLobbyStructure()
     spawnLocation.Color = Color3.fromRGB(255, 255, 255)
     spawnLocation.Parent = lobbyFolder
 
-    local sparkFloorPad = Instance.new("Part")
-    sparkFloorPad.Name = "FloorGraphic_Spark"
-    sparkFloorPad.Size = Vector3.new(8, 0.3, 8)
-    sparkFloorPad.Position = Vector3.new(-11, 0.25, -30)
-    sparkFloorPad.Anchored = true
-    sparkFloorPad.Material = Enum.Material.Neon
-    sparkFloorPad.Color = GameConfig.Themes.Spark.OutfitColor
-    sparkFloorPad.Parent = lobbyFolder
-    applyPadText(sparkFloorPad, "⚡ SPARK", Color3.fromRGB(20, 20, 30))
-
-    local idolFloorPad = Instance.new("Part")
-    idolFloorPad.Name = "FloorGraphic_NeonIdol"
-    idolFloorPad.Size = Vector3.new(8, 0.3, 8)
-    idolFloorPad.Position = Vector3.new(11, 0.25, -30)
-    idolFloorPad.Anchored = true
-    idolFloorPad.Material = Enum.Material.Neon
-    idolFloorPad.Color = GameConfig.Themes.NeonIdol.OutfitColor
-    idolFloorPad.Parent = lobbyFolder
-    applyPadText(idolFloorPad, "🌸 NEON IDOL", Color3.fromRGB(255, 255, 255))
+    for _, theme in ipairs(ThemeCatalog:ordered()) do
+        local floorPad = Instance.new("Part")
+        floorPad.Name = "FloorGraphic_" .. theme.key
+        floorPad.Size = Vector3.new(8, 0.3, 8)
+        floorPad.Position = theme.floorPosition
+        floorPad.Anchored = true
+        floorPad.Material = Enum.Material.Neon
+        floorPad.Color = theme.outfitColor
+        floorPad.Parent = lobbyFolder
+        applyPadText(floorPad, theme.floorLabel, theme.floorTextColor)
+    end
 
     -- 🔴🟡🟢 DEDYOWANY 3D EKRAN WYBORU TRUDNOŚCI (X = -26, Y = 7.5, Z = -55.2)
     local diffScreenFrame = Instance.new("Part")
@@ -471,52 +456,29 @@ local function buildLobbyStructure()
     diffSub.Parent = diffSg
 
     local function updateDifficultyScreen(diffKey: string)
-        local diff = GameConfig.Difficulties[diffKey] or GameConfig.Difficulties.Easy
-        diffScreenDisplay.Color = diff.IconColor
-        if diffKey == "Easy" then
-            diffTitle.Text = "🟢 POZIOM ŁATWY"
-        elseif diffKey == "Medium" then
-            diffTitle.Text = "🟡 POZIOM ŚREDNI"
-        else
-            diffTitle.Text = "🔴 POZIOM TRUDNY"
-        end
-        diffSub.Text = string.format(
-            "%d PIĘTRA / %d KLOCKÓW | NAGRODA: $%d + 🎟️ %d KUPONÓW\n😇 %d DOBRE | 😈 %d ZŁYCH POTWORÓW",
-            diff.Tiers,
-            diff.Tiers * diff.ItemsPerTier,
-            diff.TrophyCash,
-            diff.TicketReward,
-            diff.GoodMonstersCount,
-            diff.EvilMonstersCount
-        )
+        local diff = DifficultyCatalog:get(diffKey)
+        diffScreenDisplay.Color = diff.iconColor
+        diffTitle.Text = diff.screenTitle
+        diffSub.Text = diff:describe()
     end
 
-    local diffs = {
-        {key = "Easy", name = "🟢 ŁATWY\n(10 KLOCKÓW)\n💵 $500 + 🎟️ 1 KUPON", pos = Vector3.new(-34, 0.6, -45), color = Color3.fromRGB(60, 179, 113)},
-        {key = "Medium", name = "🟡 ŚREDNI\n(40 KLOCKÓW)\n💵 $1500 + 🎟️ 3 KUPONY", pos = Vector3.new(-26, 0.6, -45), color = Color3.fromRGB(240, 200, 40)},
-        {key = "Hard", name = "🔴 TRUDNY\n(80 KLOCKÓW)\n💵 $4000 + 🎟️ 5 KUPONÓW", pos = Vector3.new(-18, 0.6, -45), color = Color3.fromRGB(220, 50, 50)},
-    }
-
-    for _, d in ipairs(diffs) do
+    for _, difficulty in ipairs(DifficultyCatalog:ordered()) do
         local btn = Instance.new("Part")
-        btn.Name = "Pad_Diff_" .. d.key
+        btn.Name = "Pad_Diff_" .. difficulty.key
         btn.Size = Vector3.new(7.2, 1, 6)
-        btn.Position = d.pos
+        btn.Position = difficulty.padPosition
         btn.Anchored = true
         btn.Material = Enum.Material.Neon
-        btn.Color = d.color
+        btn.Color = difficulty.iconColor
         btn.Parent = lobbyFolder
 
-        applyPadText(btn, d.name, Color3.fromRGB(255, 255, 255))
+        applyPadText(btn, difficulty.padLabel, Color3.fromRGB(255, 255, 255))
 
         btn.Touched:Connect(function(other)
             local player = Players:GetPlayerFromCharacter(other.Parent)
             if player then
-                updateDifficultyScreen(d.key)
-                if ReplicatedStorage:GetAttribute("CurrentDifficulty") ~= d.key then
-                    ReplicatedStorage:SetAttribute("CurrentDifficulty", d.key)
-                    GameEvents.emit("DifficultyChanged", d.key)
-                end
+                updateDifficultyScreen(difficulty.key)
+                ChangeDifficultyCommand.execute(difficulty.key)
             end
         end)
     end
@@ -537,64 +499,51 @@ local function buildLobbyStructure()
     charScreenDisplay.Position = Vector3.new(28, 7.5, -54.5)
     charScreenDisplay.Anchored = true
     charScreenDisplay.Material = Enum.Material.Neon
-    charScreenDisplay.Color = GameConfig.Themes.Spark.OutfitColor
+    charScreenDisplay.Color = ThemeCatalog:get(GameConfig.DefaultTheme).outfitColor
     charScreenDisplay.Parent = lobbyFolder
-    applyPadText(charScreenDisplay, "⚡ SPARK", Color3.fromRGB(20, 20, 30))
+    applyPadText(charScreenDisplay, ThemeCatalog:get(GameConfig.DefaultTheme).name, Color3.fromRGB(20, 20, 30))
 
     local function updateCharacterScreen(themeKey: string)
-        local theme = GameConfig.Themes[themeKey] or GameConfig.Themes.Spark
-        charScreenDisplay.Color = theme.OutfitColor
+        local theme = ThemeCatalog:get(themeKey)
+        charScreenDisplay.Color = theme.outfitColor
         for _, gui in ipairs(charScreenDisplay:GetChildren()) do
             if gui:IsA("SurfaceGui") then
                 local label = gui:FindFirstChildOfClass("TextLabel")
                 if label then
-                    label.Text = theme.Name
+                    label.Text = theme.name
                 end
             end
         end
     end
 
-    local themes = {
-        {key = "Spark", name = "⚡ SPARK\n[ PIORUN ]", pos = Vector3.new(21.5, 0.6, -45), color = GameConfig.Themes.Spark.OutfitColor, textColor = Color3.fromRGB(15, 15, 25)},
-        {key = "NeonIdol", name = "🌸 NEON IDOL\n[ GWIAZDA ]", pos = Vector3.new(34.5, 0.6, -45), color = GameConfig.Themes.NeonIdol.OutfitColor, textColor = Color3.fromRGB(255, 255, 255)},
-    }
-
-    for _, t in ipairs(themes) do
+    for _, theme in ipairs(ThemeCatalog:ordered()) do
         local btn = Instance.new("Part")
-        btn.Name = "Pad_Theme_" .. t.key
+        btn.Name = "Pad_Theme_" .. theme.key
         btn.Size = Vector3.new(10, 1, 6)
-        btn.Position = t.pos
+        btn.Position = theme.padPosition
         btn.Anchored = true
         btn.Material = Enum.Material.Neon
-        btn.Color = t.color
+        btn.Color = theme.outfitColor
         btn.Parent = lobbyFolder
 
-        applyPadText(btn, t.name, t.textColor)
+        applyPadText(btn, theme.padLabel, theme.padTextColor)
 
         btn.Touched:Connect(function(other)
             local player = Players:GetPlayerFromCharacter(other.Parent)
             if player then
-                player:SetAttribute("SelectedTheme", t.key)
-                GameEvents.emit("ThemeChanged", player, t.key)
-                updateCharacterScreen(t.key)
+                SelectThemeCommand.execute(player, theme.key)
+                updateCharacterScreen(theme.key)
             end
         end)
     end
 
     buildSideKioskRuch(Vector3.new(-42, 0.1, -30))
     buildSunkenWaterSlidePark()
+    updateDifficultyScreen(GameConfig.DefaultDifficulty)
 end
 
-buildLobbyStructure()
-
-Players.PlayerAdded:Connect(function(player)
-    player:SetAttribute("SelectedTheme", player:GetAttribute("SelectedTheme") or GameConfig.DefaultTheme)
-end)
-
-for _, player in ipairs(Players:GetPlayers()) do
-    if not player:GetAttribute("SelectedTheme") then
-        player:SetAttribute("SelectedTheme", GameConfig.DefaultTheme)
-    end
+function LobbyBuilder.build()
+    buildLobbyStructure()
 end
 
-print("🏰 [FRONT POOL WALL & ZERO BOUNCE SUCCESS] Built solid front pool wall with portal & seamless zero-bounce slide ramp!")
+return LobbyBuilder
