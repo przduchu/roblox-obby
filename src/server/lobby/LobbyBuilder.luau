@@ -291,31 +291,42 @@ local function buildSunkenWaterSlidePark()
     slideFolder.Parent = lobbyFolder
 end
 
--- 🏪 KIOSK RUCH (1980s) SKLEP ZE STROJAMI SPARK I NEON IDOL
+-- 🏪 KIOSK RUCH (1980s): pusta witryna, nagrody na półce, zakup na ladzie
 local function buildSideKioskRuch(centerPos: Vector3)
     local kioskModel = Instance.new("Model")
     kioskModel.Name = "KioskRuch80s_Side"
 
     local kioskCFrame = CFrame.new(centerPos) * CFrame.Angles(0, math.rad(90), 0)
+    local shellColor = Color3.fromRGB(170, 175, 185)
 
-    local base = Instance.new("Part")
-    base.Name = "KioskBase"
-    base.Size = Vector3.new(18, 7.5, 8)
-    base.CFrame = kioskCFrame * CFrame.new(0, 3.75, 0)
-    base.Anchored = true
-    base.Material = Enum.Material.SmoothPlastic
-    base.Color = Color3.fromRGB(170, 175, 185)
-    base.Parent = kioskModel
+    local function shell(name: string, size: Vector3, offset: Vector3, color: Color3, material: Enum.Material?): Part
+        local part = Instance.new("Part")
+        part.Name = name
+        part.Size = size
+        part.CFrame = kioskCFrame * CFrame.new(offset)
+        part.Anchored = true
+        part.Material = material or Enum.Material.SmoothPlastic
+        part.Color = color
+        part.Parent = kioskModel
+        return part
+    end
 
-    local signHeader = Instance.new("Part")
-    signHeader.Name = "RuchSignHeader"
-    signHeader.Size = Vector3.new(18.4, 2.2, 8.4)
-    signHeader.CFrame = base.CFrame * CFrame.new(0, 4.3, 0)
-    signHeader.Anchored = true
-    signHeader.Material = Enum.Material.SmoothPlastic
-    signHeader.Color = Color3.fromRGB(220, 40, 40)
-    signHeader.Parent = kioskModel
+    shell("KioskFloor", Vector3.new(17.6, 0.4, 7.2), Vector3.new(0, 0.2, 0), Color3.fromRGB(90, 75, 60))
+    shell("KioskBackWall", Vector3.new(18, 7.2, 0.4), Vector3.new(0, 3.8, -3.6), shellColor)
+    shell("KioskLeftWall", Vector3.new(0.4, 7.2, 7.2), Vector3.new(-8.8, 3.8, 0), shellColor)
+    shell("KioskRightWall", Vector3.new(0.4, 7.2, 7.2), Vector3.new(8.8, 3.8, 0), shellColor)
+    shell("KioskCeiling", Vector3.new(18, 0.4, 7.2), Vector3.new(0, 7.4, 0), shellColor)
+    shell("KioskFrontKick", Vector3.new(17.2, 2.4, 0.4), Vector3.new(0, 1.4, 3.6), shellColor)
+    shell("KioskInteriorBack", Vector3.new(17.2, 6.4, 0.2), Vector3.new(0, 3.6, -3.3), Color3.fromRGB(245, 240, 230))
+    shell("KioskShelf", Vector3.new(16.4, 0.28, 2.2), Vector3.new(0, 2.55, 0.15), Color3.fromRGB(110, 90, 70))
+    shell("KioskWindowSill", Vector3.new(17.2, 0.25, 0.45), Vector3.new(0, 2.65, 3.6), Color3.fromRGB(40, 40, 48))
+    shell("KioskWindowHeader", Vector3.new(17.2, 0.35, 0.45), Vector3.new(0, 6.85, 3.6), Color3.fromRGB(40, 40, 48))
 
+    local glass = shell("KioskWindowGlass", Vector3.new(16.8, 4.0, 0.12), Vector3.new(0, 4.75, 3.6), Color3.fromRGB(180, 220, 255), Enum.Material.Glass)
+    glass.Transparency = 0.55
+    glass.Reflectance = 0.15
+
+    local signHeader = shell("RuchSignHeader", Vector3.new(18.4, 2.2, 8.0), Vector3.new(0, 8.7, 0), Color3.fromRGB(220, 40, 40))
     for _, face in ipairs({Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right}) do
         local sg = Instance.new("SurfaceGui")
         sg.Face = face
@@ -333,25 +344,37 @@ local function buildSideKioskRuch(centerPos: Vector3)
         txt.Parent = sg
     end
 
-    local counter = Instance.new("Part")
-    counter.Name = "KioskCounter"
-    counter.Size = Vector3.new(17, 0.6, 2.5)
-    counter.CFrame = base.CFrame * CFrame.new(0, -1.0, 5.0)
-    counter.Anchored = true
-    counter.Material = Enum.Material.SmoothPlastic
-    counter.Color = Color3.fromRGB(80, 85, 95)
-    counter.Parent = kioskModel
+    shell("KioskCounter", Vector3.new(17, 0.6, 2.4), Vector3.new(0, 2.2, 5.1), Color3.fromRGB(80, 85, 95))
+
+    local lamp = shell("KioskLamp", Vector3.new(16, 0.15, 1.2), Vector3.new(0, 7.1, 1.2), Color3.fromRGB(255, 250, 220), Enum.Material.Neon)
+    local lampLight = Instance.new("PointLight")
+    lampLight.Brightness = 2.2
+    lampLight.Range = 18
+    lampLight.Color = Color3.fromRGB(255, 245, 220)
+    lampLight.Parent = lamp
 
     for _, item in ipairs(ShopCatalog:ordered()) do
+        item.display(kioskModel, kioskCFrame * CFrame.new(item.kioskOffset))
+
+        local plate = Instance.new("Part")
+        plate.Name = "PricePlate_" .. item.id
+        plate.Size = Vector3.new(2.3, 0.08, 0.9)
+        plate.CFrame = kioskCFrame * CFrame.new(item.kioskOffset.X, 2.78, 1.05) * CFrame.Angles(0, math.rad(180), 0)
+        plate.Anchored = true
+        plate.CanCollide = false
+        plate.Material = Enum.Material.SmoothPlastic
+        plate.Color = Color3.fromRGB(30, 30, 36)
+        plate.Parent = kioskModel
+        applyPadText(plate, string.format("%s\n$%d", item.name, item.price), Color3.fromRGB(255, 255, 255))
+
         local btn = Instance.new("Part")
         btn.Name = "Pad_Shop_" .. item.id
-        btn.Size = Vector3.new(2.6, 0.8, 3.2)
-        btn.CFrame = base.CFrame * CFrame.new(item.kioskOffset)
+        btn.Size = Vector3.new(2.4, 0.5, 1.8)
+        btn.CFrame = kioskCFrame * CFrame.new(item.kioskOffset.X, 2.55, 5.15) * CFrame.Angles(0, math.rad(180), 0)
         btn.Anchored = true
         btn.Material = Enum.Material.Neon
         btn.Color = item.color
         btn.Parent = kioskModel
-
         applyPadText(btn, string.format("%s\n💵 $%d", item.name, item.price), Color3.fromRGB(255, 255, 255))
 
         btn.Touched:Connect(function(other)
