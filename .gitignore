@@ -1,0 +1,11 @@
+# Rojo / Roblox Studio
+/roblox_game.rbxlx
+/*.rbxlx.lock
+/*.rbxl.lock
+sourcemap.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
