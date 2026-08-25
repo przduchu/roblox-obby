@@ -39,22 +39,25 @@ local function animateHorizontalPatrol(monster: BasePart, basePos: Vector3, patr
     }):Play()
 end
 
-local function spawnEvilMonster(platformCenter: Vector3, parent: Instance)
+local function spawnMonsterHitbox(name: string, parent: Instance, cframe: CFrame): BasePart
     local monster = Instance.new("Part")
-    monster.Name = "EvilRedMonster"
+    monster.Name = name
     monster.Size = Vector3.new(4.2, 4.2, 4.2)
     monster.Shape = Enum.PartType.Ball
-    monster.CFrame = CFrame.new(platformCenter + Vector3.new(0, 3.5, 0))
+    monster.CFrame = cframe
     monster.Anchored = true
     monster.CanCollide = false
-    monster.Material = Enum.Material.Neon
-    monster.Color = Color3.fromRGB(220, 30, 30)
+    monster.Transparency = 1
     monster.Parent = parent
+    return monster
+end
 
-    local fire = Instance.new("Fire")
-    fire.Color = Color3.fromRGB(255, 0, 0)
-    fire.Size = 6
-    fire.Parent = monster
+local function spawnEvilMonster(platformCenter: Vector3, parent: Instance)
+    local monster = spawnMonsterHitbox(
+        "EvilRedMonster",
+        parent,
+        CFrame.new(platformCenter + Vector3.new(0, 3.5, 0))
+    )
 
     animateHorizontalPatrol(monster, platformCenter + Vector3.new(0, 3.5, 0), 14, 1.8)
 
@@ -76,20 +79,11 @@ local function spawnEvilMonster(platformCenter: Vector3, parent: Instance)
 end
 
 local function spawnGoodMonster(stageIndex: number, trackFolder: Instance, platformCenter: Vector3)
-    local monster = Instance.new("Part")
-    monster.Name = "GoodGreenMonster"
-    monster.Size = Vector3.new(4.2, 4.2, 4.2)
-    monster.Shape = Enum.PartType.Ball
-    monster.CFrame = CFrame.new(platformCenter + Vector3.new(0, 3.5, 0))
-    monster.Anchored = true
-    monster.CanCollide = false
-    monster.Material = Enum.Material.Neon
-    monster.Color = Color3.fromRGB(60, 179, 113)
-    monster.Parent = trackFolder
-
-    local sparkles = Instance.new("Sparkles")
-    sparkles.SparkleColor = Color3.fromRGB(100, 255, 150)
-    sparkles.Parent = monster
+    local monster = spawnMonsterHitbox(
+        "GoodGreenMonster",
+        trackFolder,
+        CFrame.new(platformCenter + Vector3.new(0, 3.5, 0))
+    )
 
     animateHorizontalPatrol(monster, platformCenter + Vector3.new(0, 3.5, 0), 14, 2.2)
 

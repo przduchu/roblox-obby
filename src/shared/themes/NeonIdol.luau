@@ -15,6 +15,12 @@ local ThemeDecal = require(Shared:WaitForChild("ThemeDecal"))
 
 local data = GameConfig.Themes.NeonIdol
 
+local Catalog = require(Shared:WaitForChild("Catalog"))
+local idolMonsters = script.Parent:WaitForChild("idolMonsters")
+local monsters = Catalog.new()
+monsters:register("GoodGreenMonster", require(idolMonsters:WaitForChild("GoodGreenMonster")))
+monsters:register("EvilRedMonster", require(idolMonsters:WaitForChild("EvilRedMonster")))
+
 local NeonIdol = {
     key = "NeonIdol",
     name = data.Name,
@@ -31,6 +37,7 @@ local NeonIdol = {
     companionKey = "Null",
     skyBrightness = 1.8,
     sky = data.Sky,
+    monsters = monsters,
 }
 
 function NeonIdol.decorateFloor(part: BasePart)

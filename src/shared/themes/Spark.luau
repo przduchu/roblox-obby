@@ -18,6 +18,12 @@ local cheekRed = Color3.fromRGB(255, 30, 30)
 local earTip = Color3.fromRGB(30, 25, 20)
 local SKY_NAME = "SkyPikachuGiantLocal"
 
+local Catalog = require(Shared:WaitForChild("Catalog"))
+local sparkMonsters = script.Parent:WaitForChild("sparkMonsters")
+local monsters = Catalog.new()
+monsters:register("GoodGreenMonster", require(sparkMonsters:WaitForChild("GoodGreenMonster")))
+monsters:register("EvilRedMonster", require(sparkMonsters:WaitForChild("EvilRedMonster")))
+
 local Spark = {
     key = "Spark",
     name = data.Name,
@@ -34,6 +40,7 @@ local Spark = {
     companionKey = "SparkOrb",
     skyBrightness = 2.4,
     sky = data.Sky,
+    monsters = monsters,
 }
 
 function Spark.decorateFloor(part: BasePart)
