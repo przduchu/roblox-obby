@@ -1,13 +1,10 @@
 --[[
     HUDManager.client.luau
-    HUD UI z WIZUALNYMI IKONAMI (zamiast tekstu):
-    - Ikona Trudności: 🟢 Zielona (Łatwy), 🟡 Żółta (Średni), 🔴 Czerwona (Trudny)
-    - Ikona Postaci: ⚡ Pikachu vs 🌸 K-pop Demon Hunters
+    Ikony trudności (wspólny CurrentDifficulty) i motywu. Cash + kupony.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -15,13 +12,11 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- Tworzenie głównego interfejsu ScreenGui
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "CleanIconHUD"
 screenGui.ResetOnSpawn = false
 screenGui.Parent = playerGui
 
--- Pasek ze wskaźnikami IKON (w prawym górnym rogu)
 local iconBar = Instance.new("Frame")
 iconBar.Name = "IconBar"
 iconBar.Size = UDim2.new(0, 220, 0, 80)
@@ -40,17 +35,16 @@ strokeBar.Color = Color3.fromRGB(255, 255, 255)
 strokeBar.Thickness = 2.5
 strokeBar.Parent = iconBar
 
--- 🔴🟡🟢 IKONA TRUDNOŚCI (Zielona / Żółta / Czerwona)
 local diffIconFrame = Instance.new("Frame")
 diffIconFrame.Name = "DiffIcon"
 diffIconFrame.Size = UDim2.new(0, 56, 0, 56)
 diffIconFrame.Position = UDim2.new(0, 16, 0.5, -28)
-diffIconFrame.BackgroundColor3 = Color3.fromRGB(241, 196, 15) -- Domyślnie żółta
+diffIconFrame.BackgroundColor3 = GameConfig.Difficulties.Easy.IconColor
 diffIconFrame.BorderSizePixel = 0
 diffIconFrame.Parent = iconBar
 
 local diffCorner = Instance.new("UICorner")
-diffCorner.CornerRadius = UDim.new(1, 0) -- Perfekcyjne koło!
+diffCorner.CornerRadius = UDim.new(1, 0)
 diffCorner.Parent = diffIconFrame
 
 local diffStroke = Instance.new("UIStroke")
@@ -58,12 +52,11 @@ diffStroke.Color = Color3.fromRGB(255, 255, 255)
 diffStroke.Thickness = 2
 diffStroke.Parent = diffIconFrame
 
--- ⚡🌸 IKONA POSTACI / MOTYWU (Pikachu vs K-pop)
 local themeIconFrame = Instance.new("Frame")
 themeIconFrame.Name = "ThemeIcon"
 themeIconFrame.Size = UDim2.new(0, 56, 0, 56)
 themeIconFrame.Position = UDim2.new(0, 88, 0.5, -28)
-themeIconFrame.BackgroundColor3 = Color3.fromRGB(255, 215, 0) -- Domyślnie żółty Pikachu
+themeIconFrame.BackgroundColor3 = GameConfig.Themes.Spark.IconColor
 themeIconFrame.BorderSizePixel = 0
 themeIconFrame.Parent = iconBar
 
@@ -74,11 +67,10 @@ themeCorner.Parent = themeIconFrame
 local themeIconText = Instance.new("TextLabel")
 themeIconText.Size = UDim2.new(1, 0, 1, 0)
 themeIconText.BackgroundTransparency = 1
-themeIconText.Text = "⚡"
+themeIconText.Text = GameConfig.Themes.Spark.Icon
 themeIconText.TextScaled = true
 themeIconText.Parent = themeIconFrame
 
--- Licznik Pieniędzy i Kryształów (Dyskretny w lewym górnym rogu)
 local statsFrame = Instance.new("Frame")
 statsFrame.Name = "StatsFrame"
 statsFrame.Size = UDim2.new(0, 260, 0, 45)
@@ -88,26 +80,25 @@ statsFrame.BackgroundTransparency = 0.25
 statsFrame.BorderSizePixel = 0
 statsFrame.Parent = screenGui
 
-local sCorner = Instance.new("UICorner")
-sCorner.CornerRadius = UDim.new(0, 12)
-sCorner.Parent = statsFrame
+local statsCorner = Instance.new("UICorner")
+statsCorner.CornerRadius = UDim.new(0, 12)
+statsCorner.Parent = statsFrame
 
 local statsLabel = Instance.new("TextLabel")
 statsLabel.Size = UDim2.new(1, -10, 1, 0)
 statsLabel.Position = UDim2.new(0, 5, 0, 0)
 statsLabel.BackgroundTransparency = 1
-statsLabel.Text = "💵 $0  |  💎 0 CRYSTALS"
+statsLabel.Text = "💵 $0  |  🎟️ 0"
 statsLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 statsLabel.Font = Enum.Font.FredokaOne
 statsLabel.TextSize = 18
 statsLabel.Parent = statsFrame
 
--- Przycisk Umiejętności (Dash Pikachu)
 local dashBtn = Instance.new("TextButton")
 dashBtn.Name = "DashButton"
 dashBtn.Size = UDim2.new(0, 170, 0, 55)
 dashBtn.Position = UDim2.new(1, -185, 1, -75)
-dashBtn.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
+dashBtn.BackgroundColor3 = GameConfig.Colors.SparkYellow
 dashBtn.BorderSizePixel = 0
 dashBtn.Text = "⚡ DASH [E]"
 dashBtn.TextColor3 = Color3.fromRGB(15, 15, 25)
@@ -119,7 +110,6 @@ local btnCorner = Instance.new("UICorner")
 btnCorner.CornerRadius = UDim.new(0, 14)
 btnCorner.Parent = dashBtn
 
--- Baner Zwycięstwa
 local victoryFrame = Instance.new("Frame")
 victoryFrame.Name = "VictoryBanner"
 victoryFrame.Size = UDim2.new(0, 550, 0, 130)
@@ -128,19 +118,19 @@ victoryFrame.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
 victoryFrame.BorderSizePixel = 0
 victoryFrame.Parent = screenGui
 
-local vCorner = Instance.new("UICorner")
-vCorner.CornerRadius = UDim.new(0, 18)
-vCorner.Parent = victoryFrame
+local victoryCorner = Instance.new("UICorner")
+victoryCorner.CornerRadius = UDim.new(0, 18)
+victoryCorner.Parent = victoryFrame
 
-local vText = Instance.new("TextLabel")
-vText.Size = UDim2.new(1, -20, 1, -10)
-vText.Position = UDim2.new(0, 10, 0, 5)
-vText.BackgroundTransparency = 1
-vText.Text = "🏆 GRATULACJE ZWYCIĘZCO! 🏆\nZDOBYŁEŚ ZŁOTY PUCHAR!\n💵 +$3000 PIENIĘDZY! 💵"
-vText.TextColor3 = Color3.fromRGB(20, 20, 30)
-vText.Font = Enum.Font.FredokaOne
-vText.TextScaled = true
-vText.Parent = victoryFrame
+local victoryText = Instance.new("TextLabel")
+victoryText.Size = UDim2.new(1, -20, 1, -10)
+victoryText.Position = UDim2.new(0, 10, 0, 5)
+victoryText.BackgroundTransparency = 1
+victoryText.Text = "🏆 META!\n🎟️ KUPONY NA ZJEŻDŻALNIĘ"
+victoryText.TextColor3 = Color3.fromRGB(20, 20, 30)
+victoryText.Font = Enum.Font.FredokaOne
+victoryText.TextScaled = true
+victoryText.Parent = victoryFrame
 
 player:GetAttributeChangedSignal("WonTrophy"):Connect(function()
     if player:GetAttribute("WonTrophy") then
@@ -151,58 +141,50 @@ player:GetAttributeChangedSignal("WonTrophy"):Connect(function()
     end
 end)
 
--- Dynamiczna zmiana IKON na ekranie
 local function updateIcons()
-    local themeKey = player:GetAttribute("SelectedTheme") or "Pikachu"
-    local diffKey = player:GetAttribute("SelectedDifficulty") or "Medium"
-
-    local diffData = GameConfig.Difficulties[diffKey] or GameConfig.Difficulties.Medium
-    local themeData = GameConfig.Themes[themeKey] or GameConfig.Themes.Pikachu
-
-    -- Zmiana koloru ikony trudności (🟢 Zielona / 🟡 Żółta / 🔴 Czerwona)
+    local themeKey = player:GetAttribute("SelectedTheme") or GameConfig.DefaultTheme
+    local diffKey = ReplicatedStorage:GetAttribute("CurrentDifficulty") or GameConfig.DefaultDifficulty
+    local diffData = GameConfig.Difficulties[diffKey] or GameConfig.Difficulties.Easy
+    local themeData = GameConfig.Themes[themeKey] or GameConfig.Themes.Spark
     diffIconFrame.BackgroundColor3 = diffData.IconColor
-
-    -- Zmiana ikony motywu (⚡ Pikachu vs 🌸 K-pop)
-    if themeKey == "Pikachu" then
-        themeIconFrame.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
-        themeIconText.Text = "⚡"
-    else
-        themeIconFrame.BackgroundColor3 = Color3.fromRGB(255, 20, 147)
-        themeIconText.Text = "🌸"
-    end
+    themeIconFrame.BackgroundColor3 = themeData.IconColor
+    themeIconText.Text = themeData.Icon
 end
 
 player:GetAttributeChangedSignal("SelectedTheme"):Connect(updateIcons)
-player:GetAttributeChangedSignal("SelectedDifficulty"):Connect(updateIcons)
+ReplicatedStorage:GetAttributeChangedSignal("CurrentDifficulty"):Connect(updateIcons)
 updateIcons()
 
 local function updateStats()
     local leaderstats = player:FindFirstChild("leaderstats")
-    if not leaderstats then return end
-
+    if not leaderstats then
+        return
+    end
     local cash = leaderstats:FindFirstChild("Cash")
-    local crystals = leaderstats:FindFirstChild("DemonCrystals")
-
-    local cashNum = cash and cash.Value or 0
-    local crystalNum = crystals and crystals.Value or 0
-
-    statsLabel.Text = string.format("💵 $%d  |  💎 %d CRYSTALS", cashNum, crystalNum)
+    local tickets = leaderstats:FindFirstChild("WaterSlideTickets")
+    statsLabel.Text = string.format("💵 $%d  |  🎟️ %d", cash and cash.Value or 0, tickets and tickets.Value or 0)
 end
 
 task.spawn(function()
     local leaderstats = player:WaitForChild("leaderstats", 10)
     if leaderstats then
-        for _, val in ipairs(leaderstats:GetChildren()) do
-            if val:IsA("IntValue") then
-                val.Changed:Connect(updateStats)
+        for _, value in ipairs(leaderstats:GetChildren()) do
+            if value:IsA("IntValue") then
+                value.Changed:Connect(updateStats)
             end
         end
+        leaderstats.ChildAdded:Connect(function(child)
+            if child:IsA("IntValue") then
+                child.Changed:Connect(updateStats)
+                updateStats()
+            end
+        end)
         updateStats()
     end
 end)
 
 dashBtn.MouseButton1Click:Connect(function()
-    local VirtualInputManager = game:GetService("VirtualInputManager")
-    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+    local vim = game:GetService("VirtualInputManager")
+    vim:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    vim:SendKeyEvent(false, Enum.KeyCode.E, false, game)
 end)

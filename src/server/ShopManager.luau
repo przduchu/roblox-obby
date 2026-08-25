@@ -1,94 +1,129 @@
 --[[
-    ShopManager.luau (ModuleScript)
-    Zarządzanie Sklepem z Gadżetami (Kupowanie nowych części stroju Pikachu i K-pop za Pieniądze)
+    ShopManager.luau
+    Jedyna logika zakupu i zakładania gadżetów. PurchaseCommand tylko wywołuje tryPurchase.
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local GameEvents = require(Shared:WaitForChild("GameEvents"))
+local PlayerStats = require(script.Parent:WaitForChild("PlayerStats"))
 
 local ShopManager = {}
+local purchaseCooldown: { [number]: boolean } = {}
 
--- Funkcja nakładająca zakupiony gadżet na postać gracza
+local function gadgetFolder(character: Model): Model
+    local folder = character:FindFirstChild("EquippedGadgets")
+    if folder and folder:IsA("Model") then
+        return folder
+    end
+    if folder then
+        folder:Destroy()
+    end
+    local model = Instance.new("Model")
+    model.Name = "EquippedGadgets"
+    model.Parent = character
+    return model
+end
+
+local function clearNamed(folder: Instance, name: string)
+    local existing = folder:FindFirstChild(name)
+    if existing then
+        existing:Destroy()
+    end
+    if folder:IsA("BasePart") then
+        local spark = folder:FindFirstChild(name)
+        if spark then
+            spark:Destroy()
+        end
+    end
+end
+
 function ShopManager.equipGadget(player: Player, itemId: string)
-    local char = player.Character
-    if not char then return end
-
-    local head = char:FindFirstChild("Head")
-    local torso = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
-    if not head or not torso then return end
-
-    local gadgetFolder = char:FindFirstChild("EquippedGadgets")
-    if not gadgetFolder then
-        gadgetFolder = Instance.new("Model")
-        gadgetFolder.Name = "EquippedGadgets"
-        gadgetFolder.Parent = char
+    local character = player.Character
+    if not character then
+        return
+    end
+    local itemData = GameConfig.ShopItems[itemId]
+    if not itemData then
+        return
     end
 
-    local itemData = GameConfig.ShopItems[itemId]
-    if not itemData then return end
+    local head = character:FindFirstChild("Head")
+    local torso = character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
+    if not (head and torso and head:IsA("BasePart") and torso:IsA("BasePart")) then
+        return
+    end
 
-    if itemId == "LightningTrail" then
+    local folder = gadgetFolder(character)
+
+    if itemId == "SparkBolt" then
+        clearNamed(folder, "SparkBolt")
+        local bolt = Instance.new("Part")
+        bolt.Name = "SparkBolt"
+        bolt.Size = Vector3.new(0.4, 2.2, 0.4)
+        bolt.Color = itemData.Color
+        bolt.Material = Enum.Material.Neon
+        bolt.CanCollide = false
+        bolt.Parent = folder
+        local weld = Instance.new("Weld")
+        weld.Part0 = torso
+        weld.Part1 = bolt
+        weld.C0 = CFrame.new(0, 0.2, 0.85) * CFrame.Angles(math.rad(25), 0, 0)
+        weld.Parent = bolt
+    elseif itemId == "SparkTrail" or itemId == "LightningAura" then
+        local old = torso:FindFirstChild(itemId .. "Sparkles")
+        if old then
+            old:Destroy()
+        end
         local sparkles = Instance.new("Sparkles")
-        sparkles.Name = "LightningTrailSparkles"
+        sparkles.Name = itemId .. "Sparkles"
         sparkles.SparkleColor = itemData.Color
         sparkles.Parent = torso
-
-    elseif itemId == "DemonWings" then
-        local wingL = Instance.new("Part")
-        wingL.Name = "DemonWingLeft"
-        wingL.Size = Vector3.new(0.3, 2.5, 1.2)
-        wingL.Color = itemData.Color
-        wingL.Material = Enum.Material.Neon
-        wingL.CanCollide = false
-        wingL.Parent = gadgetFolder
-
-        local weldL = Instance.new("Weld")
-        weldL.Part0 = torso
-        weldL.Part1 = wingL
-        weldL.C0 = CFrame.new(-1.2, 0.5, 0.6) * CFrame.Angles(0, math.rad(-25), math.rad(20))
-        weldL.Parent = wingL
-
-        local wingR = Instance.new("Part")
-        wingR.Name = "DemonWingRight"
-        wingR.Size = Vector3.new(0.3, 2.5, 1.2)
-        wingR.Color = itemData.Color
-        wingR.Material = Enum.Material.Neon
-        wingR.CanCollide = false
-        wingR.Parent = gadgetFolder
-
-        local weldR = Instance.new("Weld")
-        weldR.Part0 = torso
-        weldR.Part1 = wingR
-        weldR.C0 = CFrame.new(1.2, 0.5, 0.6) * CFrame.Angles(0, math.rad(25), math.rad(-20))
-        weldR.Parent = wingR
-
-    elseif itemId == "GoldCrown" then
+    elseif itemId == "NeonWings" then
+        clearNamed(folder, "NeonWingLeft")
+        clearNamed(folder, "NeonWingRight")
+        local function wing(name: string, offset: CFrame): Part
+            local part = Instance.new("Part")
+            part.Name = name
+            part.Size = Vector3.new(0.3, 2.5, 1.2)
+            part.Color = itemData.Color
+            part.Material = Enum.Material.Neon
+            part.CanCollide = false
+            part.Parent = folder
+            local weld = Instance.new("Weld")
+            weld.Part0 = torso
+            weld.Part1 = part
+            weld.C0 = offset
+            weld.Parent = part
+            return part
+        end
+        wing("NeonWingLeft", CFrame.new(-1.2, 0.5, 0.6) * CFrame.Angles(0, math.rad(-25), math.rad(20)))
+        wing("NeonWingRight", CFrame.new(1.2, 0.5, 0.6) * CFrame.Angles(0, math.rad(25), math.rad(-20)))
+    elseif itemId == "IdolCrown" then
+        clearNamed(folder, "IdolCrown")
         local crown = Instance.new("Part")
-        crown.Name = "GoldCrown"
+        crown.Name = "IdolCrown"
         crown.Size = Vector3.new(1.4, 0.8, 1.4)
         crown.Color = itemData.Color
         crown.Material = Enum.Material.Neon
         crown.CanCollide = false
-        crown.Parent = gadgetFolder
-
+        crown.Parent = folder
         local weld = Instance.new("Weld")
         weld.Part0 = head
         weld.Part1 = crown
         weld.C0 = CFrame.new(0, 0.9, 0)
         weld.Parent = crown
-
     elseif itemId == "NeonKatana" then
+        clearNamed(folder, "NeonKatana")
         local katana = Instance.new("Part")
         katana.Name = "NeonKatana"
         katana.Size = Vector3.new(0.3, 4, 0.4)
         katana.Color = itemData.Color
         katana.Material = Enum.Material.Neon
         katana.CanCollide = false
-        katana.Parent = gadgetFolder
-
+        katana.Parent = folder
         local weld = Instance.new("Weld")
         weld.Part0 = torso
         weld.Part1 = katana
@@ -97,25 +132,47 @@ function ShopManager.equipGadget(player: Player, itemId: string)
     end
 end
 
--- Zakup gadżetu przez gracza
-function ShopManager.processPurchase(player: Player, itemId: string)
-    local itemData = GameConfig.ShopItems[itemId]
-    if not itemData then return end
-
-    local leaderstats = player:FindFirstChild("leaderstats")
-    if not leaderstats then return end
-
-    local cash = leaderstats:FindFirstChild("Cash")
-    if not cash then return end
-
-    if cash.Value >= itemData.Price then
-        cash.Value -= itemData.Price
-        player:SetAttribute("Unlocked_" .. itemId, true)
-        ShopManager.equipGadget(player, itemId)
-        print("🛒 " .. player.Name .. " zakupił gadżet: " .. itemData.Name)
-    else
-        print("❌ Za mało pieniędzy na " .. itemData.Name .. "! Wymagane: $" .. itemData.Price)
+function ShopManager.equipOwned(player: Player)
+    for itemId, _ in pairs(GameConfig.ShopItems) do
+        if player:GetAttribute("Unlocked_" .. itemId) then
+            ShopManager.equipGadget(player, itemId)
+        end
     end
+end
+
+function ShopManager.tryPurchase(player: Player, itemId: string): boolean
+    local itemData = GameConfig.ShopItems[itemId]
+    if not itemData then
+        GameEvents.emit("PurchaseFailed", player, itemId, "unknown")
+        return false
+    end
+    if purchaseCooldown[player.UserId] then
+        return false
+    end
+    if player:GetAttribute("Unlocked_" .. itemId) then
+        ShopManager.equipGadget(player, itemId)
+        return true
+    end
+
+    local cash = PlayerStats.getInt(player, "Cash")
+    if not cash or cash.Value < itemData.Price then
+        GameEvents.emit("PurchaseFailed", player, itemId, "cash")
+        return false
+    end
+
+    purchaseCooldown[player.UserId] = true
+    cash.Value -= itemData.Price
+    player:SetAttribute("Unlocked_" .. itemId, true)
+    ShopManager.equipGadget(player, itemId)
+    GameEvents.emit("PurchaseSuccess", player, itemId)
+    task.delay(1.2, function()
+        purchaseCooldown[player.UserId] = nil
+    end)
+    return true
+end
+
+function ShopManager.processPurchase(player: Player, itemId: string): boolean
+    return ShopManager.tryPurchase(player, itemId)
 end
 
 return ShopManager

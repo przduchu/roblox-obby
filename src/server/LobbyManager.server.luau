@@ -8,14 +8,16 @@
 
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local GameEvents = require(Shared:WaitForChild("GameEvents"))
+local PlayerStats = require(script.Parent:WaitForChild("PlayerStats"))
+local PurchaseCommand = require(script.Parent:WaitForChild("commands"):WaitForChild("PurchaseCommand"))
 
 print("==================================================")
 print("🌊 [FLUSH POOL FRONT WALL & SMOOTH SLIDE] Building solid front pool wall and seamless zero-bounce slide ramp...")
-
-local ASSET_MANAGER_IMAGES = {
-    Pikachu = "rbxgameasset://Images/pikachu_screen_icon",
-    KPop = "rbxgameasset://Images/kpop_screen_icon",
-}
 
 local lobbyFolder = Workspace:FindFirstChild("Lobby")
 if not lobbyFolder then
@@ -246,14 +248,10 @@ local function buildSunkenWaterSlidePark()
         if player and root and hum and not slidingCooldown[player.UserId] then
             slidingCooldown[player.UserId] = true
 
-            local leaderstats = player:FindFirstChild("leaderstats")
-            local tickets = leaderstats and leaderstats:FindFirstChild("WaterSlideTickets")
-
-            if tickets and tickets.Value > 0 then
-                tickets.Value -= 1
-                gateTxt.Text = string.format("✅ KUPON UŻYTY! ZJAZD ODBLOKOWANY!\n[ POZOSTAŁO KUPONÓW: %d 🎟️ ]", tickets.Value)
+            if PlayerStats.trySpendTickets(player, 1) then
+                local left = PlayerStats.getInt(player, "WaterSlideTickets")
+                gateTxt.Text = string.format("✅ KUPON UŻYTY! ZJAZD ODBLOKOWANY!\n[ POZOSTAŁO KUPONÓW: %d 🎟️ ]", left and left.Value or 0)
                 gatePart.Color = Color3.fromRGB(60, 220, 100)
-                print(string.format("🎟️ %s POSIADA KUPON ZE SKRZYNII! PRZECHODZI PRZEZ ŚCIANKĘ I ZJEŻDŻA DO BASENU!", player.Name))
 
                 hum.Sit = true
                 root.CFrame = CFrame.new(slideX, lobbyY + 1, lobbyEdgeZ + 3)
@@ -263,8 +261,6 @@ local function buildSunkenWaterSlidePark()
                     gatePart.Color = Color3.fromRGB(255, 180, 20)
                     gateTxt.Text = "🔒 ZJEŻDŻALNIA I BASEN ZABLOKOWANE!\n[ OTWÓRZ SKRZYNKĘ NA MECIE OBBY BY ZDOBYĆ KUPON 🎟️ ]"
                 end)
-            else
-                print(string.format("🔒 %s BRAK KUPONU! WYMAGANY KUPON ZE SKRZYNKI NA MECIE OBBY!", player.Name))
             end
 
             task.delay(1.5, function() slidingCooldown[player.UserId] = nil end)
@@ -292,7 +288,7 @@ local function buildSunkenWaterSlidePark()
     slideFolder.Parent = lobbyFolder
 end
 
--- 🏪 KIOSK RUCH (1980s) SKLEP ZE STROJAMI PIKACHU I K-POP
+-- 🏪 KIOSK RUCH (1980s) SKLEP ZE STROJAMI SPARK I NEON IDOL
 local function buildSideKioskRuch(centerPos: Vector3)
     local kioskModel = Instance.new("Model")
     kioskModel.Name = "KioskRuch80s_Side"
@@ -327,7 +323,7 @@ local function buildSideKioskRuch(centerPos: Vector3)
         txt.Size = UDim2.new(1, -10, 1, -4)
         txt.Position = UDim2.new(0, 5, 0, 2)
         txt.BackgroundTransparency = 1
-        txt.Text = "R U C H - STROJE PIKACHU & K-POP"
+        txt.Text = "R U C H - STROJE SPARK & NEON IDOL"
         txt.TextColor3 = Color3.fromRGB(255, 255, 255)
         txt.Font = Enum.Font.FredokaOne
         txt.TextScaled = true
@@ -344,26 +340,33 @@ local function buildSideKioskRuch(centerPos: Vector3)
     counter.Parent = kioskModel
 
     local shopPads = {
-        {id = "PikachuEars", price = 500, name = "⚡ USZY PIKACHU\n💵 $500", offset = Vector3.new(-7.0, 0.6, 7.0), color = Color3.fromRGB(255, 220, 30)},
-        {id = "PikachuTail", price = 1000, name = "⚡ OGONEK PIKACHU\n💵 $1000", offset = Vector3.new(-4.2, 0.6, 7.0), color = Color3.fromRGB(240, 200, 40)},
-        {id = "LightningAura", price = 1500, name = "⚡ POŚWIATA\n💵 $1500", offset = Vector3.new(-1.4, 0.6, 7.0), color = Color3.fromRGB(255, 240, 80)},
-
-        {id = "DemonWings", price = 1000, name = "🌸 SKRZYDŁA DEMONA\n💵 $1000", offset = Vector3.new(1.4, 0.6, 7.0), color = Color3.fromRGB(235, 80, 150)},
-        {id = "KPopCrown", price = 1500, name = "🌸 KORONA K-POP\n💵 $1500", offset = Vector3.new(4.2, 0.6, 7.0), color = Color3.fromRGB(230, 190, 80)},
-        {id = "NeonKatana", price = 2000, name = "🗡️ KATANA DEMONA\n💵 $2000", offset = Vector3.new(7.0, 0.6, 7.0), color = Color3.fromRGB(70, 180, 240)},
+        {id = "SparkBolt", offset = Vector3.new(-7.0, 0.6, 7.0)},
+        {id = "SparkTrail", offset = Vector3.new(-4.2, 0.6, 7.0)},
+        {id = "LightningAura", offset = Vector3.new(-1.4, 0.6, 7.0)},
+        {id = "NeonWings", offset = Vector3.new(1.4, 0.6, 7.0)},
+        {id = "IdolCrown", offset = Vector3.new(4.2, 0.6, 7.0)},
+        {id = "NeonKatana", offset = Vector3.new(7.0, 0.6, 7.0)},
     }
 
     for _, s in ipairs(shopPads) do
+        local item = GameConfig.ShopItems[s.id]
         local btn = Instance.new("Part")
         btn.Name = "Pad_Shop_" .. s.id
         btn.Size = Vector3.new(2.6, 0.8, 3.2)
         btn.CFrame = base.CFrame * CFrame.new(s.offset)
         btn.Anchored = true
         btn.Material = Enum.Material.Neon
-        btn.Color = s.color
+        btn.Color = item.Color
         btn.Parent = kioskModel
 
-        applyPadText(btn, s.name, Color3.fromRGB(255, 255, 255))
+        applyPadText(btn, string.format("%s\n💵 $%d", item.Name, item.Price), Color3.fromRGB(255, 255, 255))
+
+        btn.Touched:Connect(function(other)
+            local player = Players:GetPlayerFromCharacter(other.Parent)
+            if player then
+                PurchaseCommand.execute(player, s.id)
+            end
+        end)
     end
 
     kioskModel.Parent = lobbyFolder
@@ -401,33 +404,25 @@ local function buildLobbyStructure()
     spawnLocation.Color = Color3.fromRGB(255, 255, 255)
     spawnLocation.Parent = lobbyFolder
 
-    local pikaFloorPad = Instance.new("Part")
-    pikaFloorPad.Name = "FloorGraphic_Pikachu"
-    pikaFloorPad.Size = Vector3.new(8, 0.3, 8)
-    pikaFloorPad.Position = Vector3.new(-11, 0.25, -30)
-    pikaFloorPad.Anchored = true
-    pikaFloorPad.Material = Enum.Material.SmoothPlastic
-    pikaFloorPad.Color = Color3.fromRGB(255, 255, 255)
-    pikaFloorPad.Parent = lobbyFolder
+    local sparkFloorPad = Instance.new("Part")
+    sparkFloorPad.Name = "FloorGraphic_Spark"
+    sparkFloorPad.Size = Vector3.new(8, 0.3, 8)
+    sparkFloorPad.Position = Vector3.new(-11, 0.25, -30)
+    sparkFloorPad.Anchored = true
+    sparkFloorPad.Material = Enum.Material.Neon
+    sparkFloorPad.Color = GameConfig.Themes.Spark.OutfitColor
+    sparkFloorPad.Parent = lobbyFolder
+    applyPadText(sparkFloorPad, "⚡ SPARK", Color3.fromRGB(20, 20, 30))
 
-    local pikaDecal = Instance.new("Decal")
-    pikaDecal.Face = Enum.NormalId.Top
-    pikaDecal.Texture = ASSET_MANAGER_IMAGES.Pikachu
-    pikaDecal.Parent = pikaFloorPad
-
-    local kpopFloorPad = Instance.new("Part")
-    kpopFloorPad.Name = "FloorGraphic_KPop"
-    kpopFloorPad.Size = Vector3.new(8, 0.3, 8)
-    kpopFloorPad.Position = Vector3.new(11, 0.25, -30)
-    kpopFloorPad.Anchored = true
-    kpopFloorPad.Material = Enum.Material.SmoothPlastic
-    kpopFloorPad.Color = Color3.fromRGB(255, 255, 255)
-    kpopFloorPad.Parent = lobbyFolder
-
-    local kpopDecal = Instance.new("Decal")
-    kpopDecal.Face = Enum.NormalId.Top
-    kpopDecal.Texture = ASSET_MANAGER_IMAGES.KPop
-    kpopDecal.Parent = kpopFloorPad
+    local idolFloorPad = Instance.new("Part")
+    idolFloorPad.Name = "FloorGraphic_NeonIdol"
+    idolFloorPad.Size = Vector3.new(8, 0.3, 8)
+    idolFloorPad.Position = Vector3.new(11, 0.25, -30)
+    idolFloorPad.Anchored = true
+    idolFloorPad.Material = Enum.Material.Neon
+    idolFloorPad.Color = GameConfig.Themes.NeonIdol.OutfitColor
+    idolFloorPad.Parent = lobbyFolder
+    applyPadText(idolFloorPad, "🌸 NEON IDOL", Color3.fromRGB(255, 255, 255))
 
     -- 🔴🟡🟢 DEDYOWANY 3D EKRAN WYBORU TRUDNOŚCI (X = -26, Y = 7.5, Z = -55.2)
     local diffScreenFrame = Instance.new("Part")
@@ -476,19 +471,24 @@ local function buildLobbyStructure()
     diffSub.Parent = diffSg
 
     local function updateDifficultyScreen(diffKey: string)
+        local diff = GameConfig.Difficulties[diffKey] or GameConfig.Difficulties.Easy
+        diffScreenDisplay.Color = diff.IconColor
         if diffKey == "Easy" then
-            diffScreenDisplay.Color = Color3.fromRGB(60, 179, 113)
             diffTitle.Text = "🟢 POZIOM ŁATWY"
-            diffSub.Text = "1 PIĘTRO (10 KLOCKÓW) | NAGRODA: $500 + 🎟️ 1 KUPON\n😇 1 DOBRY | 😈 1 ZŁY POTWÓR"
         elseif diffKey == "Medium" then
-            diffScreenDisplay.Color = Color3.fromRGB(240, 200, 40)
             diffTitle.Text = "🟡 POZIOM ŚREDNI"
-            diffSub.Text = "2 PIĘTRA (40 KLOCKÓW) | NAGRODA: $1500 + 🎟️ 3 KUPONY\n😇 2 DOBRE | 😈 5 ZŁYCH POTWORÓW"
-        elseif diffKey == "Hard" then
-            diffScreenDisplay.Color = Color3.fromRGB(220, 50, 50)
+        else
             diffTitle.Text = "🔴 POZIOM TRUDNY"
-            diffSub.Text = "4 PIĘTRA (80 KLOCKÓW) | NAGRODA: $4000 + 🎟️ 5 KUPONÓW\n😇 3 DOBRE | 😈 10 ZŁYCH POTWORÓW"
         end
+        diffSub.Text = string.format(
+            "%d PIĘTRA / %d KLOCKÓW | NAGRODA: $%d + 🎟️ %d KUPONÓW\n😇 %d DOBRE | 😈 %d ZŁYCH POTWORÓW",
+            diff.Tiers,
+            diff.Tiers * diff.ItemsPerTier,
+            diff.TrophyCash,
+            diff.TicketReward,
+            diff.GoodMonstersCount,
+            diff.EvilMonstersCount
+        )
     end
 
     local diffs = {
@@ -510,11 +510,13 @@ local function buildLobbyStructure()
         applyPadText(btn, d.name, Color3.fromRGB(255, 255, 255))
 
         btn.Touched:Connect(function(other)
-            local char = other.Parent
-            local player = Players:GetPlayerFromCharacter(char)
+            local player = Players:GetPlayerFromCharacter(other.Parent)
             if player then
-                player:SetAttribute("SelectedDifficulty", d.key)
                 updateDifficultyScreen(d.key)
+                if ReplicatedStorage:GetAttribute("CurrentDifficulty") ~= d.key then
+                    ReplicatedStorage:SetAttribute("CurrentDifficulty", d.key)
+                    GameEvents.emit("DifficultyChanged", d.key)
+                end
             end
         end)
     end
@@ -534,31 +536,27 @@ local function buildLobbyStructure()
     charScreenDisplay.Size = Vector3.new(20, 8, 0.4)
     charScreenDisplay.Position = Vector3.new(28, 7.5, -54.5)
     charScreenDisplay.Anchored = true
-    charScreenDisplay.Material = Enum.Material.SmoothPlastic
-    charScreenDisplay.Color = Color3.fromRGB(255, 255, 255)
+    charScreenDisplay.Material = Enum.Material.Neon
+    charScreenDisplay.Color = GameConfig.Themes.Spark.OutfitColor
     charScreenDisplay.Parent = lobbyFolder
-
-    local frontDecal = Instance.new("Decal")
-    frontDecal.Name = "ScreenFrontDecal"
-    frontDecal.Face = Enum.NormalId.Front
-    frontDecal.Texture = ASSET_MANAGER_IMAGES.Pikachu
-    frontDecal.Parent = charScreenDisplay
-
-    local backDecal = Instance.new("Decal")
-    backDecal.Name = "ScreenBackDecal"
-    backDecal.Face = Enum.NormalId.Back
-    backDecal.Texture = ASSET_MANAGER_IMAGES.Pikachu
-    backDecal.Parent = charScreenDisplay
+    applyPadText(charScreenDisplay, "⚡ SPARK", Color3.fromRGB(20, 20, 30))
 
     local function updateCharacterScreen(themeKey: string)
-        local targetTexture = (themeKey == "Pikachu") and ASSET_MANAGER_IMAGES.Pikachu or ASSET_MANAGER_IMAGES.KPop
-        frontDecal.Texture = targetTexture
-        backDecal.Texture = targetTexture
+        local theme = GameConfig.Themes[themeKey] or GameConfig.Themes.Spark
+        charScreenDisplay.Color = theme.OutfitColor
+        for _, gui in ipairs(charScreenDisplay:GetChildren()) do
+            if gui:IsA("SurfaceGui") then
+                local label = gui:FindFirstChildOfClass("TextLabel")
+                if label then
+                    label.Text = theme.Name
+                end
+            end
+        end
     end
 
     local themes = {
-        {key = "Pikachu", name = "⚡ PIKACHU\n[ HERO MOTYW ]", pos = Vector3.new(21.5, 0.6, -45), color = Color3.fromRGB(255, 220, 30), textColor = Color3.fromRGB(15, 15, 25)},
-        {key = "KPopDemonHunters", name = "🌸 K-POP\n[ DEMON HUNTERS ]", pos = Vector3.new(34.5, 0.6, -45), color = Color3.fromRGB(235, 80, 150), textColor = Color3.fromRGB(255, 255, 255)},
+        {key = "Spark", name = "⚡ SPARK\n[ PIORUN ]", pos = Vector3.new(21.5, 0.6, -45), color = GameConfig.Themes.Spark.OutfitColor, textColor = Color3.fromRGB(15, 15, 25)},
+        {key = "NeonIdol", name = "🌸 NEON IDOL\n[ GWIAZDA ]", pos = Vector3.new(34.5, 0.6, -45), color = GameConfig.Themes.NeonIdol.OutfitColor, textColor = Color3.fromRGB(255, 255, 255)},
     }
 
     for _, t in ipairs(themes) do
@@ -574,10 +572,10 @@ local function buildLobbyStructure()
         applyPadText(btn, t.name, t.textColor)
 
         btn.Touched:Connect(function(other)
-            local char = other.Parent
-            local player = Players:GetPlayerFromCharacter(char)
+            local player = Players:GetPlayerFromCharacter(other.Parent)
             if player then
                 player:SetAttribute("SelectedTheme", t.key)
+                GameEvents.emit("ThemeChanged", player, t.key)
                 updateCharacterScreen(t.key)
             end
         end)
@@ -589,32 +587,13 @@ end
 
 buildLobbyStructure()
 
-local function setupLeaderstats(player: Player)
-    local leaderstats = Instance.new("Folder")
-    leaderstats.Name = "leaderstats"
-
-    local cash = Instance.new("IntValue")
-    cash.Name = "Cash"
-    cash.Value = 0
-    cash.Parent = leaderstats
-
-    local tickets = Instance.new("IntValue")
-    tickets.Name = "WaterSlideTickets"
-    tickets.Value = 0
-    tickets.Parent = leaderstats
-
-    leaderstats.Parent = player
-end
-
 Players.PlayerAdded:Connect(function(player)
-    setupLeaderstats(player)
-    player:SetAttribute("SelectedDifficulty", "Easy")
-    player:SetAttribute("SelectedTheme", "Pikachu")
+    player:SetAttribute("SelectedTheme", player:GetAttribute("SelectedTheme") or GameConfig.DefaultTheme)
 end)
 
-for _, p in ipairs(Players:GetPlayers()) do
-    if not p:FindFirstChild("leaderstats") then
-        setupLeaderstats(p)
+for _, player in ipairs(Players:GetPlayers()) do
+    if not player:GetAttribute("SelectedTheme") then
+        player:SetAttribute("SelectedTheme", GameConfig.DefaultTheme)
     end
 end
 

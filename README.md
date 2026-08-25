@@ -1,10 +1,8 @@
 # roblox-obby
 
-Pierwsza gra Roblox (lobby + obby) zrobiona w Roblox Studio z Antigravity.
+Lobby + obby w Roblox Studio (Rojo). Motywy **Spark** (piorun) i **NeonIdol** (gwiazda) — bez znaków towarowych.
 
-Motyw: **Pikachu** i **K-Pop Demon Hunters**. Lobby z wyborem trudności (łatwy / średni / trudny), sklepem RUCH, kuponami i zjeżdżalnią do basenu.
-
-Live (jeszcze pod domyślną nazwą miejsca twórcy):  
+Live (do republish pod nową nazwą):  
 https://www.roblox.com/games/77889791932052/Miejsce-tw-rcy-Krysztalek1902
 
 Konto: [@Krysztalek1902](https://www.roblox.com/users/7582741020/profile)
@@ -21,9 +19,7 @@ Konto: [@Krysztalek1902](https://www.roblox.com/users/7582741020/profile)
 rojo serve
 ```
 
-W Studio: plugin Rojo → Connect.
-
-Albo zbuduj plik place:
+W Studio: plugin Rojo → Connect. Albo:
 
 ```bash
 rojo build -o "roblox_game.rbxlx"
@@ -33,11 +29,20 @@ rojo build -o "roblox_game.rbxlx"
 
 ```
 src/
-  client/    HUD, motyw nieba, towarzysz, muzyka
-  server/    lobby, generator obby, checkpointy, sklep, DataStore
-  shared/    GameConfig, eventy, strategie trudności
+  client/    HUD, lokalne niebo motywu, companion Spark, preload audio
+  server/    lobby, TrackFactory, checkpointy, sklep, DataStore
+  shared/    GameConfig, GameEvents, DifficultyStrategy
 ```
 
-## Status
+## Publikacja (Studio)
 
-To snapshot prototypu z Antigravity. Część systemów (sklep, companion, drugi generator toru) nie jest w pełni spięta. Następny krok: naprawa crashy klienta, podpięcie sklepu i republish pod własną nazwą.
+To trzeba zrobić ręcznie w Roblox Studio — agent nie loguje się na konto twórcy.
+
+1. File → Publish to Roblox (nadpisz istniejące miejsce albo utwórz nowe).
+2. Home → Game Settings → Basic Info: własna **nazwa**, **opis**, **ikona**, **thumbnail**.
+3. Security: włącz **Enable Studio Access to API Services**, żeby DataStore działał też w Play Solo.
+4. Max graczy, gatunek (Obby / Adventure).
+5. Zrób 2–3 screenshoty lobby, toru i zjeżdżalni jako thumbnail.
+6. Sprawdź, że experience nie używa nazw Nintendo / Netflix (kod jest już na Spark / Neon Idol).
+
+Proponowana nazwa: **Spark Obby** albo **Neon Slide Obby**.

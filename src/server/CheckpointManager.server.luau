@@ -1,80 +1,104 @@
 --[[
     CheckpointManager.server.luau
-    - Gracz ZAWSZE rozpoczyna grę w LOBBY przy SpawnLocation.
-    - System Checkpointów zintegrowany bezpośrednio z podestami Obby (Stage 1..N).
-    - Brak niepoprawnych teleportów po odrodzeniu – gracz odradza się w Lobby, dopóki nie zdobędzie checkpointu na torze Obby.
+    Checkpoint z nazwy ObbyStage_N / ObbyStage_N_LeftTri itd. Reset przy zmianie trudności.
 ]]
 
 local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local GameEvents = require(Shared:WaitForChild("GameEvents"))
+local PlayerStats = require(script.Parent:WaitForChild("PlayerStats"))
 
--- Słownik zapamiętujący ostatni zaliczony etap gracza
-local playerStageCheckpoints = {}
+local playerStageCheckpoints: { [number]: number } = {}
+local hookedParts: { [BasePart]: boolean } = {}
 
--- Rejestracja zaliczenia etapu Obby
+local function stageNumberFromName(name: string): number?
+    return tonumber(string.match(name, "^ObbyStage_(%d+)"))
+end
+
 local function registerStageTouch(stagePart: BasePart, stageNumber: number)
+    if hookedParts[stagePart] then
+        return
+    end
+    hookedParts[stagePart] = true
     stagePart.Touched:Connect(function(other)
-        local char = other.Parent
-        local player = Players:GetPlayerFromCharacter(char)
-        if player then
-            local currentStage = playerStageCheckpoints[player.UserId] or 1
-            if stageNumber > currentStage then
-                playerStageCheckpoints[player.UserId] = stageNumber
-                local leaderstats = player:FindFirstChild("leaderstats")
-                if leaderstats then
-                    local stageVal = leaderstats:FindFirstChild("Stage")
-                    if stageVal then stageVal.Value = stageNumber end
-                end
-
-                local spark = Instance.new("Sparkles")
-                spark.SparkleColor = Color3.fromRGB(255, 215, 0)
-                spark.Parent = stagePart
-                task.delay(1.5, function() spark:Destroy() end)
+        local player = Players:GetPlayerFromCharacter(other.Parent)
+        if not player then
+            return
+        end
+        local currentStage = playerStageCheckpoints[player.UserId] or 1
+        if stageNumber > currentStage then
+            playerStageCheckpoints[player.UserId] = stageNumber
+            local stageVal = PlayerStats.getInt(player, "Stage")
+            if stageVal then
+                stageVal.Value = stageNumber
             end
         end
     end)
 end
 
--- Monitorowanie pojawiania się nowych podestów Obby w Workspace
-Workspace.DescendantAdded:Connect(function(desc)
-    if desc:IsA("BasePart") and desc.Name:sub(1, 10) == "ObbyStage_" then
-        local stageNum = tonumber(desc.Name:sub(11))
-        if stageNum then
-            registerStageTouch(desc, stageNum)
-        end
+local function tryRegister(instance: Instance)
+    if not instance:IsA("BasePart") then
+        return
     end
-end)
+    local stageNumber = stageNumberFromName(instance.Name)
+    if stageNumber then
+        registerStageTouch(instance, stageNumber)
+    end
+end
 
--- Po odrodzeniu postać pojawia się bezpiecznie w Lobby (lub na ostatnim etapie jeśli istnieje)
-Players.PlayerAdded:Connect(function(player)
-    player.CharacterAdded:Connect(function(char)
-        task.wait(0.2)
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if not root then return end
+Workspace.DescendantAdded:Connect(tryRegister)
+for _, desc in ipairs(Workspace:GetDescendants()) do
+    tryRegister(desc)
+end
 
-        local stageNum = playerStageCheckpoints[player.UserId]
-        if stageNum and stageNum > 1 then
-            local obbyFolder = Workspace:FindFirstChild("DynamicObbyTrack")
-            if obbyFolder then
-                local stagePart = obbyFolder:FindFirstChild("ObbyStage_" .. stageNum, true)
-                if stagePart and stagePart:IsA("BasePart") then
-                    root.CFrame = stagePart.CFrame + Vector3.new(0, 4, 0)
+local function sendToCheckpointOrLobby(player: Player, character: Model)
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root or not root:IsA("BasePart") then
+        return
+    end
+
+    local stageNum = playerStageCheckpoints[player.UserId]
+    if stageNum and stageNum > 1 then
+        local obbyFolder = Workspace:FindFirstChild("DynamicObbyTrack")
+        if obbyFolder then
+            for _, desc in ipairs(obbyFolder:GetDescendants()) do
+                if desc:IsA("BasePart") and stageNumberFromName(desc.Name) == stageNum then
+                    root.CFrame = desc.CFrame + Vector3.new(0, 4, 0)
                     return
                 end
             end
         end
+    end
 
-        -- Domyślnie gracz ZAWSZE startuje z Lobby (LobbySpawn)!
-        local lobbyFolder = Workspace:FindFirstChild("Lobby")
-        if lobbyFolder then
-            local spawnLoc = lobbyFolder:FindFirstChild("LobbySpawn")
-            if spawnLoc and spawnLoc:IsA("BasePart") then
-                root.CFrame = spawnLoc.CFrame + Vector3.new(0, 4, 0)
-            end
-        end
+    root.CFrame = GameConfig.LobbySpawnCFrame
+end
+
+local function hookPlayer(player: Player)
+    player.CharacterAdded:Connect(function(character)
+        task.wait(0.2)
+        sendToCheckpointOrLobby(player, character)
     end)
+    if player.Character then
+        task.defer(sendToCheckpointOrLobby, player, player.Character)
+    end
+end
+
+Players.PlayerAdded:Connect(hookPlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+    hookPlayer(player)
+end
+
+GameEvents.on("DifficultyChanged", function()
+    table.clear(playerStageCheckpoints)
+    hookedParts = {}
+    for _, player in ipairs(Players:GetPlayers()) do
+        local stageVal = PlayerStats.getInt(player, "Stage")
+        if stageVal then
+            stageVal.Value = 1
+        end
+    end
 end)

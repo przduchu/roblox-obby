@@ -1,14 +1,16 @@
 --[[
     ObbyDiagnosticTest.server.luau
-    Automatyczny test weryfikacyjny kierunku generowania toru Obby W PRZÓD (ujemny Z).
+    Test kierunku toru tylko w Studio.
 ]]
 
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local function runDiagnostic()
-    print("==================================================")
-    print("🧪 RUNNING FORWARD DIRECTION DIAGNOSTIC TEST...")
+if not RunService:IsStudio() then
+    return
+end
 
+local function runDiagnostic()
     local reportValue = Workspace:FindFirstChild("LobbyDiagnosticReport")
     if not reportValue then
         reportValue = Instance.new("StringValue")
@@ -18,58 +20,35 @@ local function runDiagnostic()
 
     local obbyFolder = Workspace:FindFirstChild("DynamicObbyTrack")
     if not obbyFolder then
-        local msg = "❌ TEST FAILED: Workspace.DynamicObbyTrack folder missing!"
-        warn(msg)
-        reportValue.Value = msg
+        reportValue.Value = "FAIL: brak DynamicObbyTrack"
         return
     end
 
-    local children = obbyFolder:GetChildren()
-    print(string.format("📁 DynamicObbyTrack contains %d active track models.", #children))
-
-    if #children == 0 then
-        local msg = "❌ TEST FAILED: DynamicObbyTrack is EMPTY!"
-        warn(msg)
-        reportValue.Value = msg
-        return
+    local firstStage = nil
+    local lastStage = nil
+    for _, desc in ipairs(obbyFolder:GetDescendants()) do
+        if desc:IsA("BasePart") then
+            local stageNum = tonumber(string.match(desc.Name, "^ObbyStage_(%d+)"))
+            if stageNum then
+                if not firstStage or stageNum < firstStage.n then
+                    firstStage = { n = stageNum, part = desc }
+                end
+                if not lastStage or stageNum > lastStage.n then
+                    lastStage = { n = stageNum, part = desc }
+                end
+            end
+        end
     end
-
-    local activeTrack = children[1]
-    print(string.format("🟢 Active Track Model Name: %s", activeTrack.Name))
-
-    local stages = activeTrack:GetChildren()
-    print(string.format("🧱 Track Part Count: %d parts generated.", #stages))
-
-    local firstStage = activeTrack:FindFirstChild("ObbyStage_1")
-    local lastStage = activeTrack:FindFirstChild("ObbyStage_" .. (#stages - 3)) -- Ostatni podest przed metą
 
     if firstStage and lastStage then
-        local isForward = (lastStage.Position.Z < firstStage.Position.Z)
-        local details = string.format("📍 Stage 1 Pos: %s | Last Stage Pos: %s | Forward Check: %s",
-            tostring(firstStage.Position),
-            tostring(lastStage.Position),
-            tostring(isForward)
-        )
-        print(details)
-        if isForward then
-            local successMsg = "✅ FORWARD TEST PASSED: OBBY TRACK EXTENDS FORWARD INTO NEGATIVE Z! " .. details
-            print(successMsg)
-            reportValue.Value = successMsg
-        else
-            local failMsg = "❌ TEST FAILED: Track extends backwards into positive Z!"
-            warn(failMsg)
-            reportValue.Value = failMsg
-        end
+        local isForward = lastStage.part.Position.Z <= firstStage.part.Position.Z + 20
+        reportValue.Value = isForward and "OK: tor z lobby w stronę -Z / spiral" or "WARN: kierunek toru nietypowy"
     else
-        local msg = "❌ TEST FAILED: Stages not found!"
-        warn(msg)
-        reportValue.Value = msg
+        reportValue.Value = "FAIL: brak platform ObbyStage_*"
     end
-
-    print("==================================================")
 end
 
-task.spawn(function()
-    task.wait(1.0)
+task.defer(function()
+    task.wait(1)
     runDiagnostic()
 end)

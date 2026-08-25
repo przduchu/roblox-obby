@@ -1,12 +1,10 @@
 --[[
     ThemeSkyManager.client.luau
-    - Czyste tło nieba (BEZ NADRUKOWANYCH POSTACI):
-      * ⚡ PIKACHU -> Czyste Słoneczne Błękitne Niebo z Chmurami i Złotem
-      * 🌸 K-POP DEMON HUNTERS -> Czysty Neonowy Różowo-Purpurowy Zmierzch / Sunset
+    Lokalne niebo motywu gracza — nie rusza świata innych.
 ]]
 
-local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -15,38 +13,33 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local player = Players.LocalPlayer
 
 local function applySkyForTheme(themeKey: string)
-    local themeData = GameConfig.Themes[themeKey] or GameConfig.Themes.Pikachu
-    local s = themeData.Sky
+    local themeData = GameConfig.Themes[themeKey] or GameConfig.Themes.Spark
+    local skySettings = themeData.Sky
 
-    Lighting.ClockTime = s.ClockTime
-    Lighting.OutdoorAmbient = s.OutdoorAmbient
-    Lighting.Ambient = s.Ambient
-    Lighting.Brightness = (themeKey == "Pikachu") and 2.4 or 1.8
+    Lighting.ClockTime = skySettings.ClockTime
+    Lighting.OutdoorAmbient = skySettings.OutdoorAmbient
+    Lighting.Ambient = skySettings.Ambient
+    Lighting.Brightness = (themeKey == "Spark") and 2.4 or 1.8
 
-    local sky = Lighting:FindFirstChildOfClass("Sky")
-    if not sky then
+    local sky = Lighting:FindFirstChild("ClientThemeSky")
+    if not (sky and sky:IsA("Sky")) then
         sky = Instance.new("Sky")
         sky.Name = "ClientThemeSky"
         sky.Parent = Lighting
     end
 
-    sky.SkyboxBk = s.SkyboxBk
-    sky.SkyboxDn = s.SkyboxDn
-    sky.SkyboxFt = s.SkyboxFt
-    sky.SkyboxLf = s.SkyboxLf
-    sky.SkyboxRt = s.SkyboxRt
-    sky.SkyboxUp = s.SkyboxUp
-
-    print("🌌 [CZYSTE NIEBO] Aktywowano motyw: " .. themeData.Name)
+    sky.SkyboxBk = skySettings.SkyboxBk
+    sky.SkyboxDn = skySettings.SkyboxDn
+    sky.SkyboxFt = skySettings.SkyboxFt
+    sky.SkyboxLf = skySettings.SkyboxLf
+    sky.SkyboxRt = skySettings.SkyboxRt
+    sky.SkyboxUp = skySettings.SkyboxUp
 end
 
 player:GetAttributeChangedSignal("SelectedTheme"):Connect(function()
-    local selectedTheme = player:GetAttribute("SelectedTheme") or "Pikachu"
-    applySkyForTheme(selectedTheme)
+    applySkyForTheme(player:GetAttribute("SelectedTheme") or GameConfig.DefaultTheme)
 end)
 
-task.spawn(function()
-    task.wait(0.5)
-    local initialTheme = player:GetAttribute("SelectedTheme") or "Pikachu"
-    applySkyForTheme(initialTheme)
+task.defer(function()
+    applySkyForTheme(player:GetAttribute("SelectedTheme") or GameConfig.DefaultTheme)
 end)

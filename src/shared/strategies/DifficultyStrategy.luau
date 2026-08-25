@@ -1,9 +1,10 @@
 --[[
-    DifficultyStrategy.luau (Strategy Pattern)
-    Enkapsulacja strategii dla poziomów ŁATWY, ŚREDNI i TRUDNY.
+    DifficultyStrategy.luau (Strategy)
+    Jedna strategia trudności czytana z GameConfig — bez lokalnych kopii nagród.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 
@@ -20,6 +21,9 @@ function DifficultyStrategy.getStrategy(diffKey: string)
         gapDistance = config.GapDistance,
         evilMonstersCount = config.EvilMonstersCount,
         goodMonstersCount = config.GoodMonstersCount,
+        cashPerStage = config.CashPerStage,
+        trophyCash = config.TrophyCash,
+        ticketReward = config.TicketReward,
         iconColor = config.IconColor,
     }
 end

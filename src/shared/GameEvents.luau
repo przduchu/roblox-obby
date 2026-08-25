@@ -1,10 +1,12 @@
 --[[
-    GameEvents.luau (Observer Pattern)
-    Zdecentralizowana szyna zdarzeń powiadamiająca moduły serwera i klienta.
+    GameEvents.luau (Observer)
+    Szyna zdarzeń w obrębie jednego VM (serwer albo klient — osobne instancje).
 ]]
 
+export type EventName = "DifficultyChanged" | "ThemeChanged" | "PurchaseSuccess" | "PurchaseFailed"
+
 local GameEvents = {}
-local listeners = {}
+local listeners: { [string]: { (...any) -> () } } = {}
 
 function GameEvents.on(eventName: string, callback: (...any) -> ())
     if not listeners[eventName] then
@@ -14,10 +16,12 @@ function GameEvents.on(eventName: string, callback: (...any) -> ())
 end
 
 function GameEvents.emit(eventName: string, ...: any)
-    if listeners[eventName] then
-        for _, cb in ipairs(listeners[eventName]) do
-            task.spawn(cb, ...)
-        end
+    local bucket = listeners[eventName]
+    if not bucket then
+        return
+    end
+    for _, callback in ipairs(bucket) do
+        task.spawn(callback, ...)
     end
 end
 

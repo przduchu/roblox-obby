@@ -1,53 +1,52 @@
 --[[
     ObstacleMechanics.server.luau
-    Obsługa przeszkód obby:
-    - Kule Ognia (Fireballs)
-    - Lasery Demonów (KillBricks)
-    - Wyrzutnie Piorunowe (BouncePads)
-    - Drabinki (Ladders)
+    Killbricks / bounce pady jeśli pojawią się na mapie. Siła z GameConfig.Obstacles.
 ]]
 
-local Workspace = game:GetService("Workspace")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 
--- Logika Kul Ognia & Laserów (Uśmiercenie / Reset do checkpointu)
+local hooked: { [BasePart]: boolean } = {}
+
 local function setupHazard(part: BasePart)
     part.Touched:Connect(function(otherPart)
         local character = otherPart.Parent
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if humanoid and humanoid.Health > 0 then
-            humanoid.Health = 0 -- Powrót do checkpointu
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local player = character and Players:GetPlayerFromCharacter(character)
+        if player and humanoid and humanoid.Health > 0 then
+            humanoid.Health = 0
         end
     end)
 end
 
--- Logika Wyrzutni (BouncePads)
 local function setupBouncePad(part: BasePart)
     part.Touched:Connect(function(otherPart)
         local character = otherPart.Parent
-        local rootPart = character:FindFirstChild("HumanoidRootPart")
-        if rootPart then
-            rootPart.AssemblyLinearVelocity = Vector3.new(
-                rootPart.AssemblyLinearVelocity.X,
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if root and root:IsA("BasePart") then
+            root.AssemblyLinearVelocity = Vector3.new(
+                root.AssemblyLinearVelocity.X,
                 GameConfig.Obstacles.BouncePadPower,
-                rootPart.AssemblyLinearVelocity.Z
+                root.AssemblyLinearVelocity.Z
             )
         end
     end)
 end
 
--- Rejestracja przeszkód w przestrzeni gry
 local function registerObstacle(descendant: Instance)
-    if descendant:IsA("BasePart") then
-        if descendant.Name:find("Fireball") or descendant.Name:find("DemonLaser") or descendant.Name:find("KillBrick") then
-            setupHazard(descendant)
-        elseif descendant.Name:find("BouncePad") then
-            setupBouncePad(descendant)
-        end
+    if not descendant:IsA("BasePart") or hooked[descendant] then
+        return
+    end
+    if descendant.Name:find("Fireball") or descendant.Name:find("DemonLaser") or descendant.Name:find("KillBrick") then
+        hooked[descendant] = true
+        setupHazard(descendant)
+    elseif descendant.Name:find("BouncePad") then
+        hooked[descendant] = true
+        setupBouncePad(descendant)
     end
 end
 

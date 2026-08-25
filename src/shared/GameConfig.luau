@@ -1,13 +1,18 @@
 --[[
     GameConfig.luau
-    - Definicje poziomów obby (Łatwy = 1 poziom, Średni = 2 poziomy po 20 elementów, Trudny = 4 poziomy po 20 elementów)
-    - Offical Roblox 80s Space Synthwave Driving Soundtrack ID
+    Jedno źródło prawdy: trudności, motywy, sklep, audio, companion, przeszkody.
+    Motywy bez znaków towarowych: Spark (piorun) i NeonIdol (gwiazda).
 ]]
 
 local GameConfig = {
     DefaultStage = 1,
-    DefaultCrystals = 0,
     DefaultCash = 0,
+    DefaultTickets = 0,
+    DefaultTheme = "Spark",
+    DefaultDifficulty = "Easy",
+    DataStoreName = "ObbyProgress_v3",
+    LobbySpawnCFrame = CFrame.new(0, 4, -30),
+    SlideDropCFrame = CFrame.new(38, 2, -7),
 
     ColorPalette32 = {
         Color3.fromRGB(46, 139, 87),
@@ -44,10 +49,33 @@ local GameConfig = {
         Color3.fromRGB(170, 225, 220),
     },
 
-    -- 🎵 KOSMICZNA MUZYKA SYNTEZATOROWA Z LAT 80. (80s SPACE SYNTHWAVE DRIVING)
+    Colors = {
+        SparkYellow = Color3.fromRGB(255, 220, 30),
+        SparkOrange = Color3.fromRGB(255, 140, 0),
+        IdolPink = Color3.fromRGB(235, 80, 150),
+        IdolPurple = Color3.fromRGB(148, 0, 211),
+    },
+
     Audio = {
-        SynthwaveMusicId = "rbxassetid://9043887012",
-        Volume = 0.50,
+        SynthwaveMusicId = "rbxassetid://1848354536",
+        Volume = 0.5,
+    },
+
+    Companion = {
+        FollowOffset = Vector3.new(2.5, 1.8, 0.4),
+        FloatFrequency = 2.2,
+        FloatAmplitude = 0.35,
+        DashCooldown = 2.5,
+        DashPower = 72,
+        DashLift = 22,
+    },
+
+    Obstacles = {
+        BouncePadPower = 80,
+    },
+
+    ChestReward = {
+        CashBonus = 1000,
     },
 
     Difficulties = {
@@ -60,6 +88,9 @@ local GameConfig = {
             GapDistance = 14.0,
             EvilMonstersCount = 1,
             GoodMonstersCount = 1,
+            CashPerStage = 100,
+            TrophyCash = 500,
+            TicketReward = 1,
         },
         Medium = {
             Name = "ŚREDNI",
@@ -70,6 +101,9 @@ local GameConfig = {
             GapDistance = 14.5,
             EvilMonstersCount = 5,
             GoodMonstersCount = 2,
+            CashPerStage = 250,
+            TrophyCash = 1500,
+            TicketReward = 3,
         },
         Hard = {
             Name = "TRUDNY",
@@ -80,12 +114,16 @@ local GameConfig = {
             GapDistance = 15.0,
             EvilMonstersCount = 10,
             GoodMonstersCount = 3,
-        }
+            CashPerStage = 500,
+            TrophyCash = 4000,
+            TicketReward = 5,
+        },
     },
 
     Themes = {
-        Pikachu = {
-            Name = "PIKACHU ⚡",
+        Spark = {
+            Name = "SPARK ⚡",
+            Icon = "⚡",
             IconColor = Color3.fromRGB(255, 220, 30),
             OutfitColor = Color3.fromRGB(255, 220, 30),
             SecondaryColor = Color3.fromRGB(255, 140, 0),
@@ -100,10 +138,11 @@ local GameConfig = {
                 SkyboxLf = "rbxassetid://159454299",
                 SkyboxRt = "rbxassetid://159454299",
                 SkyboxUp = "rbxassetid://159454296",
-            }
+            },
         },
-        KPopDemonHunters = {
-            Name = "K-POP DEMON HUNTERS 🌸",
+        NeonIdol = {
+            Name = "NEON IDOL 🌸",
+            Icon = "🌸",
             IconColor = Color3.fromRGB(235, 80, 150),
             OutfitColor = Color3.fromRGB(235, 80, 150),
             SecondaryColor = Color3.fromRGB(148, 0, 211),
@@ -118,8 +157,47 @@ local GameConfig = {
                 SkyboxLf = "rbxassetid://264908339",
                 SkyboxRt = "rbxassetid://264908339",
                 SkyboxUp = "rbxassetid://264908332",
-            }
-        }
+            },
+        },
+    },
+
+    ShopItems = {
+        SparkBolt = {
+            Name = "Piorun Spark",
+            Price = 500,
+            Color = Color3.fromRGB(255, 220, 30),
+            Slot = "Back",
+        },
+        SparkTrail = {
+            Name = "Ślad iskier",
+            Price = 1000,
+            Color = Color3.fromRGB(240, 200, 40),
+            Slot = "Trail",
+        },
+        LightningAura = {
+            Name = "Poświata",
+            Price = 1500,
+            Color = Color3.fromRGB(255, 240, 80),
+            Slot = "Aura",
+        },
+        NeonWings = {
+            Name = "Skrzydła neon",
+            Price = 1000,
+            Color = Color3.fromRGB(235, 80, 150),
+            Slot = "Wings",
+        },
+        IdolCrown = {
+            Name = "Korona idola",
+            Price = 1500,
+            Color = Color3.fromRGB(230, 190, 80),
+            Slot = "Crown",
+        },
+        NeonKatana = {
+            Name = "Katana neon",
+            Price = 2000,
+            Color = Color3.fromRGB(70, 180, 240),
+            Slot = "Weapon",
+        },
     },
 }
 
