@@ -1,0 +1,54 @@
+# [core#1978-rodzina] PIERWSZY workflow w tym repo — do 13.11.2026 nie było TU ŻADNEGO checku.
+#
+# Repo ma 70 plików `.luau` (serwer, klient, shared) i architekturę opartą na katalogach wariantów
+# (motywy, trudności, towarzysze rejestrowane przez `catalog:register`). Nic nie sprawdzało choćby
+# tego, czy pliki się PARSUJĄ — a w Robloxie błąd parsowania objawia się dopiero w Studio,
+# po `rojo serve`, u osoby, która akurat kliknęła Play.
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  # ====================================================================================
+  # SELENE — bramka na poziomie `error` (parsowanie + realne błędy), ostrzeżenia tylko raportowane.
+  #
+  # ZMIERZONE PRZED WPIĘCIEM (selene 0.32.0, `std = "roblox"`, katalog `src/`):
+  #     0 errors, 19 warnings, 0 parse errors        <- bramka wchodzi na ZERO
+  # Rozkład 19 ostrzeżeń: 17 × `roblox_manual_fromscale_or_fromoffset` (styl: `UDim2.new` ->
+  # `UDim2.fromOffset`), 1 × `unused_variable`, 1 × `multiple_statements`. Czyli ostrzeżenia to
+  # w 90% jedna sugestia stylistyczna — dlatego NIE bramkują, ale są wypisywane.
+  #
+  # ⚠️ Wersja selene PRZYPIĘTA (0.32.0) i brana z wydania, nie z `cargo install`: `cargo install`
+  # kompiluje kilka minut na każdym przebiegu, a nieprzypięta wersja może dołożyć nową regułę
+  # i zmienić werdykt bez żadnej zmiany w repo.
+  selene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zainstaluj selene 0.32.0
+        run: |
+          set -euo pipefail
+          curl -sSfL -o /tmp/selene.zip \
+            https://github.com/Kampfkarren/selene/releases/download/0.32.0/selene-0.32.0-linux.zip
+          unzip -q -o /tmp/selene.zip -d /tmp/selene-bin
+          chmod +x /tmp/selene-bin/selene
+          /tmp/selene-bin/selene --version
+      - name: selene — BRAMKA (poziom error)
+        run: |
+          set -euo pipefail
+          # Kontrola, że bramka ma co sprawdzać: pusty katalog dałby zielono bez badania czegokolwiek.
+          LICZBA="$(find src -name '*.luau' | wc -l)"
+          echo "plików .luau: $LICZBA"
+          [ "$LICZBA" -gt 0 ] || { echo "::error::zero plików .luau — bramka nie ma czego sprawdzić"; exit 1; }
+          # ⛔ `--allow-warnings` JEST KONIECZNE, nie kosmetyczne: selene kończy kodem != 0 także
+          # przy samych OSTRZEŻENIACH. Bez tej flagi „bramka na poziomie error" byłaby czerwona od
+          # pierwszego dnia z powodu 19 ostrzeżeń, z których 17 to jedna sugestia stylistyczna
+          # (`UDim2.new` -> `UDim2.fromOffset`). Zmierzone lokalnie: `selene --no-summary src`
+          # -> exit 1 przy `0 errors, 19 warnings`. Bramka ma czerwienić na BŁĘDACH.
+          /tmp/selene-bin/selene --no-summary --allow-warnings src
+      - name: selene — RAPORT ostrzeżeń (nie bramkuje)
+        if: always()
+        run: /tmp/selene-bin/selene --display-style quiet src || true
