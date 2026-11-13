@@ -1,0 +1,13 @@
+std = "roblox"
+
+# [core#1978-rodzina] ⛔ `std = "roblox"` JEST TU CAŁĄ KONFIGURACJĄ I NIE WOLNO JEJ ZMIENIĆ NA "luau".
+#
+# Zmierzone 13.11.2026 na tym samym drzewie (selene 0.32.0, src/, 70 plików `.luau`):
+#     std = "luau"     ->  1135 errors, 8 warnings
+#     std = "roblox"   ->     0 errors, 19 warnings
+#
+# Tysiąc sto trzydzieści pięć „błędów" przy `luau` to NIE jakość kodu — to `game`, `script`,
+# `workspace`, `Instance`, `UDim2` itd., czyli globalne środowiska Robloxa, których czysty standard
+# Luau nie zna. Bramka z takim standardem mówiłaby „repo jest beznadziejne" i zostałaby wyłączona
+# tego samego dnia, a przy okazji przyzwyczaiłaby wszystkich, że selene krzyczy bez powodu.
+# Samo selene to podpowiada w komunikacie: „`game` was found in the roblox standard library".
