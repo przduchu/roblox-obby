@@ -21,6 +21,20 @@ Architektura: **GoF, zero flip-flagów**. Nowy wariant = nowy plik + `catalog:re
 
 Liczby (nagrody, rozmiary, audio) zostają w `GameConfig.luau` — to dane, nie wybór algorytmu.
 
+## Struktura (70 plików `.luau`)
+
+Mapowanie na drzewo Roblox robi [`default.project.json`](default.project.json) (Rojo):
+
+| Katalog | Trafia do | Zawiera |
+|---|---|---|
+| `src/shared` | `ReplicatedStorage.Shared` | `Catalog`, `DifficultyCatalog`, `ThemeCatalog`, `GameEvents`, `GameConfig` (dane), `difficulties/`, `themes/`, `FigureKit`, `BodyAttach`, `ThemeDecal` |
+| `src/server` | `ServerScriptService.Server` | `Bootstrap.server.luau` (composition root), `services/`, `commands/`, `factories/`, `lobby/`, `track/`, `shop/`, `persistence/`, `PlayerStats` |
+| `src/client` | `StarterPlayer.StarterPlayerScripts.Client` | `ClientBootstrap.client.luau`, `HUD`, `CompanionCatalog` + `companions/`, `CompanionBinder`, `MonsterBinder`, `ThemeSky` |
+
+⛔ **Testów automatycznych w tym repo nie ma** — jedyna weryfikacja to przebieg w Studio (Rojo →
+Connect → Play). Przy dodawaniu wariantu (motyw, trudność, towarzysz) dowodem poprawności jest
+rejestracja w katalogu i uruchomienie, nie zielony przebieg, bo nie ma czego uruchomić.
+
 ## Uruchomienie
 
 ```bash
