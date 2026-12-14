@@ -31,9 +31,11 @@ Mapowanie na drzewo Roblox robi [`default.project.json`](default.project.json) (
 | `src/server` | `ServerScriptService.Server` | `Bootstrap.server.luau` (composition root), `services/`, `commands/`, `factories/`, `lobby/`, `track/`, `shop/`, `persistence/`, `PlayerStats` |
 | `src/client` | `StarterPlayer.StarterPlayerScripts.Client` | `ClientBootstrap.client.luau`, `HUD`, `CompanionCatalog` + `companions/`, `CompanionBinder`, `MonsterBinder`, `ThemeSky` |
 
-⛔ **Testów automatycznych w tym repo nie ma** — jedyna weryfikacja to przebieg w Studio (Rojo →
-Connect → Play). Przy dodawaniu wariantu (motyw, trudność, towarzysz) dowodem poprawności jest
-rejestracja w katalogu i uruchomienie, nie zielony przebieg, bo nie ma czego uruchomić.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) odpala **selene 0.32.0** na `src/`:
+błąd parsowania albo `error` czerwieni job, ostrzeżenia tylko się wypisują (`--allow-warnings`).
+To nie jest przebieg gry. Jedyna weryfikacja działania to Studio (Rojo → Connect → Play).
+Przy dodawaniu wariantu (motyw, trudność, towarzysz) dowodem poprawności jest rejestracja w katalogu
+i uruchomienie. W `src/` jest 70 plików `.luau` (pomiar `master`, 2026-12-14).
 
 ## Uruchomienie
 
