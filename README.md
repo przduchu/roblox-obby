@@ -2,6 +2,10 @@
 
 Lobby + obby (Rojo / Roblox Studio). Motywy **Spark** i **NeonIdol**.
 
+## Słowa kluczowe
+
+Roblox, Roblox Studio, Rojo, Luau, obby, obstacle course, parkour, lobby, gra Roblox, Roblox game, Pikachu, K-Pop Demon Hunters, K-Pop, Demon Hunters, Spark, NeonIdol, selene, DataStore, multiplayer, HUD, theme, difficulty, katalog trudności, motyw, towarzysz, companion, gang of four, GoF.
+
 Architektura: **GoF, zero flip-flagów**. Nowy wariant = nowy plik + `catalog:register`, bez `if theme ==` / `switch difficulty` w rdzeniu.
 
 ## Wzorce
